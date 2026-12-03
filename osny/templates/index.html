@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Operation: Save New York - Command Overview{% endblock %}
+
+{% block content %}
+<section class="osny-hero mb-4">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-8">
+      <span class="badge bg-info text-dark fw-semibold mb-2">NYC MULTI-AGENCY &amp; FANTASTIC FOUR RESPONSE NETWORK</span>
+      <h1 class="display-6 fw-bold mb-2">Operation: Save New York</h1>
+      <p class="lead text-light opacity-90 mb-3">
+        Centralized Emergency Response &amp; Disaster Management Platform unifying real-time incident reporting, Smart Priority ranking, Fantastic Four &amp; NYC squad dispatch, locality-wide multi-channel alerts, and community volunteer coordination.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        {% if not current_user %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg px-4 fw-semibold">
+            <i class="bi bi-box-arrow-in-right me-1"></i>Sign In to Command Portal
+          </a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-outline-light btn-lg px-4">
+            <i class="bi bi-person-plus me-1"></i>Register for Locality Alerts
+          </a>
+        {% elif current_user.role == 'reporter' %}
+          <a href="{{ url_for('reporter.report_incident') }}" class="btn btn-danger btn-lg px-4 fw-semibold">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>Report Emergency
+          </a>
+          <a href="{{ url_for('reporter.dashboard') }}" class="btn btn-outline-light btn-lg px-4">
+            <i class="bi bi-clipboard-data me-1"></i>My Reports
+          </a>
+          <a href="{{ url_for('volunteer.dashboard') }}" class="btn btn-info text-dark btn-lg px-4 fw-semibold">
+            <i class="bi bi-people-fill me-1"></i>Volunteer Hub
+          </a>
+        {% elif current_user.role == 'coordinator' %}
+          <a href="{{ url_for('coordinator.board') }}" class="btn btn-warning text-dark btn-lg px-4 fw-bold">
+            <i class="bi bi-kanban-fill me-1"></i>Open Priority Board
+          </a>
+          <a href="{{ url_for('coordinator.volunteers') }}" class="btn btn-outline-light btn-lg px-4">
+            <i class="bi bi-person-heart me-1"></i>Manage Volunteers
+          </a>
+          <a href="{{ url_for('analytics.dashboard') }}" class="btn btn-outline-info btn-lg px-4">
+            <i class="bi bi-graph-up me-1"></i>Analytics
+          </a>
+        {% elif current_user.role == 'responder' %}
+          <a href="{{ url_for('responder.dashboard') }}" class="btn btn-success btn-lg px-4 fw-semibold">
+            <i class="bi bi-activity me-1"></i>Open Responder Field Console
+          </a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="bg-dark bg-opacity-50 border border-info border-opacity-25 rounded-3 p-3">
+        <h2 class="h6 text-uppercase text-info fw-bold mb-3">Lifecycle &amp; Response Loop</h2>
+        <div class="small d-flex flex-column gap-2">
+          <div><span class="badge bg-secondary me-2">1</span><strong>Report &amp; Verify</strong> + Trigger Locality SMS/Email/Web Alerts</div>
+          <div><span class="badge bg-danger me-2">2</span><strong>Smart Triage</strong> by Severity, Headcount &amp; Wait Time</div>
+          <div><span class="badge bg-primary me-2">3</span><strong>Assign Free Unit</strong> &amp; Coordinate Approved Volunteers</div>
+          <div><span class="badge bg-success me-2">4</span><strong>Track &amp; Resolve</strong> from Field to Live Analytics</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Live KPI Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-2">
+    <div class="kpi-card">
+      <div class="text-muted small fw-semibold">Active Emergencies</div>
+      <div class="kpi-value text-primary">{{ summary.active_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="kpi-card">
+      <div class="text-muted small fw-semibold">Critical Active</div>
+      <div class="kpi-value text-danger">{{ summary.critical_active_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="kpi-card">
+      <div class="text-muted small fw-semibold">Awaiting Dispatch</div>
+      <div class="kpi-value text-warning">{{ summary.unassigned_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="kpi-card">
+      <div class="text-muted small fw-semibold">Free Squads</div>
+      <div class="kpi-value text-success">{{ summary.free_teams_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="kpi-card">
+      <div class="text-muted small fw-semibold">Busy Squads</div>
+      <div class="kpi-value text-secondary">{{ summary.busy_teams_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="kpi-card">
+      <div class="text-muted small fw-semibold">Avg Dispatch</div>
+      <div class="kpi-value text-dark">{{ summary.avg_dispatch_minutes }}<span class="fs-6 fw-normal">m</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Ranked Active Priority Feed -->
+  <div class="col-lg-7">
+    <div class="osny-card p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0"><i class="bi bi-lightning-charge-fill text-danger me-1"></i>Top Ranked NYC Incidents</h2>
+        {% if current_user %}
+          <a href="{{ url_for('analytics.live_map') }}" class="btn btn-sm btn-outline-primary">Open NYC Map</a>
+        {% endif %}
+      </div>
+      <div class="d-flex flex-column gap-3">
+        {% for inc in recent_incidents %}
+          <div class="incident-card severity-border-{{ 'Resolved' if inc.status == 'Resolved' else inc.severity }} p-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div>
+                <span class="text-muted small fw-semibold">{{ inc.tracking_code }} &bull; {{ inc.incident_type }}</span>
+                <h3 class="h6 fw-bold mb-1">
+                  {% if current_user %}
+                    <a href="{{ url_for('main.incident_detail', incident_id=inc.id) }}" class="text-decoration-none text-dark">{{ inc.title }}</a>
+                  {% else %}
+                    {{ inc.title }}
+                  {% endif %}
+                </h3>
+                <div class="small text-secondary">
+                  <i class="bi bi-geo-alt me-1"></i>{{ inc.locality }}, {{ inc.borough }} &bull; {{ inc.people_affected }} affected
+                </div>
+              </div>
+              <div class="d-flex flex-column align-items-end gap-1">
+                <span class="badge {{ SEVERITY_META[inc.severity].badge_class }}">{{ inc.severity }}</span>
+                <span class="badge {{ STATUS_META[inc.status].badge_class }}">{{ inc.status }}</span>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Fantastic Four & NYC Squad Readiness -->
+  <div class="col-lg-5">
+    <div class="osny-card p-3 p-md-4 h-100">
+      <h2 class="h5 fw-bold mb-3"><i class="bi bi-shield-shaded text-primary me-1"></i>Fantastic Four &amp; NYC Squad Readiness</h2>
+      <div class="d-flex flex-column gap-2">
+        {% for team in teams %}
+          <div class="border rounded-3 p-2 px-3 d-flex justify-content-between align-items-center bg-light">
+            <div>
+              <div class="fw-bold small">{{ team.name }} <span class="text-muted">({{ team.code }})</span></div>
+              <div class="text-muted" style="font-size: 0.78rem;">{{ team.leader_name }} &bull; {{ team.base_locality }}</div>
+            </div>
+            <span class="badge rounded-pill {% if team.status == 'Free' %}team-badge-free{% else %}team-badge-busy{% endif %}">
+              {{ team.status }}
+            </span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

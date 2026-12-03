@@ -1,0 +1,28 @@
+OPERATION: SAVE NEW YORK — {{ incident.severity | upper }} EMERGENCY ALERT
+Tracking Code: {{ incident.tracking_code }}
+
+Hello {{ recipient.full_name }},
+
+A verified emergency has been reported in your registered locality ({{ incident.locality }}, {{ incident.borough }}).
+
+INCIDENT DETAILS
+- Title: {{ incident.title }}
+- Type: {{ incident.incident_type }}
+- Severity: {{ incident.severity }}
+- Location: {{ incident.address }} ({{ incident.locality }}, {{ incident.borough }})
+- People Affected: {{ incident.people_affected }}
+- Reported At: {{ incident.reported_at }}
+- Current Status: {{ incident.status }}
+
+DESCRIPTION
+{{ incident.description }}
+
+SAFETY INSTRUCTIONS
+{% for tip in safety_instructions %}- {{ tip }}
+{% endfor %}
+VERIFIED UPDATES
+Track verified status updates and responder dispatch progress at:
+{{ updates_url }}
+
+Manage your locality & notification preferences:
+{{ preferences_url }}

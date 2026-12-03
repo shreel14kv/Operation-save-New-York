@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Alert Dispatch &amp; Delivery Monitor - Operation: Save New York{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Emergency Alert Delivery Monitor</h1>
+    <p class="text-muted mb-0">Background bulk notification jobs and real-time SMS / Email delivery status tracking (Sent, Pending, Failed, Skipped).</p>
+  </div>
+  <a href="{{ url_for('coordinator.board') }}" class="btn btn-outline-dark btn-sm">Back to Priority Board</a>
+</div>
+
+<div class="osny-card p-3 p-md-4 mb-4">
+  <h2 class="h5 fw-bold mb-3">Notification Dispatch Jobs</h2>
+  {% if jobs %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Incident</th>
+            <th>Locality</th>
+            <th>Queue Status</th>
+            <th>Sent</th>
+            <th>Pending</th>
+            <th>Failed</th>
+            <th>Skipped</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for job in jobs %}
+            <tr>
+              <td>
+                <div class="fw-bold">{{ job.tracking_code }}</div>
+                <div class="text-muted">{{ job.incident_title }}</div>
+              </td>
+              <td>{{ job.locality }}</td>
+              <td>
+                <span class="badge {% if job.status == 'completed' %}bg-success{% elif job.status == 'completed_with_errors' %}bg-warning text-dark{% else %}bg-primary{% endif %}">
+                  {{ job.status }}
+                </span>
+              </td>
+              <td><span class="badge bg-success">{{ job.sent_count or 0 }}</span></td>
+              <td><span class="badge bg-secondary">{{ job.pending_count or 0 }}</span></td>
+              <td><span class="badge bg-danger">{{ job.failed_count or 0 }}</span></td>
+              <td><span class="badge bg-light text-dark border">{{ job.skipped_count or 0 }}</span></td>
+              <td class="text-end">
+                {% if (job.failed_count or 0) > 0 %}
+                  <form method="post" action="{{ url_for('coordinator.retry_notification_job', job_id=job.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Retry Failed</button>
+                  </form>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted mb-0">No automated alert dispatch jobs logged yet. Submit or verify an emergency report to trigger alerts.</p>
+  {% endif %}
+</div>
+
+<div class="osny-card p-3 p-md-4">
+  <h2 class="h5 fw-bold mb-3">Channel Delivery Logs (SMS &amp; Email)</h2>
+  {% if deliveries %}
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle small mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Incident</th>
+            <th>Recipient</th>
+            <th>Channel</th>
+            <th>Destination</th>
+            <th>Status</th>
+            <th>Provider / Diagnostic</th>
+            <th>Updated</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in deliveries %}
+            <tr>
+              <td class="fw-semibold">{{ d.tracking_code }}</td>
+              <td>{{ d.recipient_name }}</td>
+              <td class="text-uppercase fw-bold">{{ d.channel }}</td>
+              <td>{{ d.recipient_address or 'Missing' }}</td>
+              <td>
+                <span class="badge {% if d.status == 'sent' %}bg-success{% elif d.status == 'pending' %}bg-info text-dark{% elif d.status == 'failed' %}bg-danger{% else %}bg-secondary{% endif %}">
+                  {{ d.status }}
+                </span>
+              </td>
+              <td class="text-muted">
+                {% if d.provider_name %}<span class="badge bg-light text-dark border me-1">{{ d.provider_name }}</span>{% endif %}
+                {{ d.error_message or d.provider_message_id or 'Delivered' }}
+              </td>
+              <td>{{ d.updated_at | fmt_dt }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted mb-0">No external SMS/Email delivery entries logged yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

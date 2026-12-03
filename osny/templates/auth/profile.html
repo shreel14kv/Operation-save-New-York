@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}My Profile &amp; Locality - Operation: Save New York{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="osny-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h1 class="h4 fw-bold mb-1">Profile &amp; Saved Locality</h1>
+          <div class="text-muted small">Role: <span class="badge bg-primary text-uppercase">{{ current_user.role }}</span></div>
+        </div>
+        <a href="{{ url_for('notifications.preferences') }}" class="btn btn-outline-primary btn-sm">
+          <i class="bi bi-sliders me-1"></i>Alert Preferences
+        </a>
+      </div>
+
+      <form method="post" action="{{ url_for('auth.profile') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="row g-3" data-locality-group>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Full Name</label>
+            <input type="text" class="form-control" name="full_name" value="{{ current_user.full_name }}" required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Mobile Number</label>
+            <input type="tel" class="form-control" name="mobile_number" value="{{ current_user.mobile_number or '' }}" placeholder="+12125550199" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">NYC Borough</label>
+            <select class="form-select" name="borough" data-borough-select required>
+              {% for b in boroughs %}
+                <option value="{{ b }}" {% if current_user.borough == b %}selected{% endif %}>{{ b }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Saved Locality</label>
+            <select class="form-select" name="locality" data-locality-select required>
+              {% set ns = namespace(found=false) %}
+              {% for loc in localities %}
+                {% if current_user.locality == loc.name %}{% set ns.found = true %}{% endif %}
+                <option value="{{ loc.name }}" data-borough="{{ loc.borough }}" {% if current_user.locality == loc.name %}selected{% endif %}>
+                  {{ loc.name }} ({{ loc.borough }})
+                </option>
+              {% endfor %}
+              <option value="__custom__" {% if not ns.found %}selected{% endif %}>Other / Custom Locality...</option>
+            </select>
+            <div class="mt-2 {% if ns.found %}d-none{% endif %}" data-custom-locality-wrap>
+              <input type="text" class="form-control" name="custom_locality" data-custom-locality-input value="{{ '' if ns.found else current_user.locality }}" />
+            </div>
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-primary fw-semibold">Save Profile</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

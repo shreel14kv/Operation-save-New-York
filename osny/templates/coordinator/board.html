@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+{% block title %}Coordinator Priority Board - Operation: Save New York{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Coordinator Smart Priority Board</h1>
+    <p class="text-muted mb-0">Live ranking combining severity, people affected, and elapsed waiting time across New York City.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('reporter.report_incident') }}" class="btn btn-outline-danger btn-sm fw-semibold">
+      <i class="bi bi-plus-circle me-1"></i>Log Incident
+    </a>
+    <a href="{{ url_for('coordinator.teams') }}" class="btn btn-outline-primary btn-sm fw-semibold">
+      <i class="bi bi-truck me-1"></i>Teams ({{ summary.free_teams_count }} Free)
+    </a>
+    <a href="{{ url_for('coordinator.volunteers') }}" class="btn btn-outline-dark btn-sm fw-semibold">
+      <i class="bi bi-person-heart me-1"></i>Volunteers
+    </a>
+    <a href="{{ url_for('analytics.live_map') }}" class="btn btn-primary btn-sm fw-semibold">
+      <i class="bi bi-map me-1"></i>Live NYC Map
+    </a>
+  </div>
+</div>
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="kpi-card">
+      <div class="text-muted small fw-semibold">Active Incidents</div>
+      <div class="kpi-value text-primary">{{ summary.active_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="kpi-card">
+      <div class="text-muted small fw-semibold">Critical Active</div>
+      <div class="kpi-value text-danger">{{ summary.critical_active_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="kpi-card">
+      <div class="text-muted small fw-semibold">Unassigned</div>
+      <div class="kpi-value text-warning">{{ summary.unassigned_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="kpi-card">
+      <div class="text-muted small fw-semibold">Free / Busy Teams</div>
+      <div class="kpi-value text-success">{{ summary.free_teams_count }}<span class="fs-6 text-muted"> / {{ summary.busy_teams_count }}</span></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="kpi-card">
+      <div class="text-muted small fw-semibold">Resolved</div>
+      <div class="kpi-value text-success">{{ summary.resolved_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="kpi-card">
+      <div class="text-muted small fw-semibold">Avg Dispatch</div>
+      <div class="kpi-value text-dark">{{ summary.avg_dispatch_minutes }}<span class="fs-6 fw-normal">m</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Summary Breakdown Strip by Type, Area & Status -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="osny-card p-3 h-100">
+      <div class="small fw-bold text-uppercase text-muted mb-2">Summary by Type</div>
+      <div class="d-flex flex-wrap gap-1">
+        {% for k, v in summary.by_type.items() %}
+          <span class="badge bg-light text-dark border">{{ k }}: <strong>{{ v }}</strong></span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="osny-card p-3 h-100">
+      <div class="small fw-bold text-uppercase text-muted mb-2">Summary by Borough</div>
+      <div class="d-flex flex-wrap gap-1">
+        {% for k, v in summary.by_borough.items() %}
+          <span class="badge bg-light text-dark border">{{ k }}: <strong>{{ v }}</strong></span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="osny-card p-3 h-100">
+      <div class="small fw-bold text-uppercase text-muted mb-2">Summary by Lifecycle Status</div>
+      <div class="d-flex flex-wrap gap-1">
+        {% for k, v in summary.by_status.items() %}
+          <span class="badge {{ STATUS_META[k].badge_class }}">{{ k }}: <strong>{{ v }}</strong></span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Search & Multi-Filter Form -->
+<div class="osny-card p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-lg-3 col-md-6">
+      <label class="form-label small fw-semibold">Search Keyword</label>
+      <input type="text" name="q" class="form-control form-control-sm" placeholder="ID, title, address, locality..." value="{{ filters.q }}" />
+    </div>
+    <div class="col-lg-2 col-md-3">
+      <label class="form-label small fw-semibold">Type</label>
+      <select name="incident_type" class="form-select form-select-sm">
+        <option value="">All Types</option>
+        {% for t in incident_types %}
+          <option value="{{ t }}" {% if filters.incident_type == t %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-2 col-md-3">
+      <label class="form-label small fw-semibold">Borough</label>
+      <select name="borough" class="form-select form-select-sm">
+        <option value="">All Boroughs</option>
+        {% for b in boroughs %}
+          <option value="{{ b }}" {% if filters.borough == b %}selected{% endif %}>{{ b }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-1 col-md-4">
+      <label class="form-label small fw-semibold">Severity</label>
+      <select name="severity" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for s in severities %}
+          <option value="{{ s }}" {% if filters.severity == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-2 col-md-4">
+      <label class="form-label small fw-semibold">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        {% for st in statuses %}
+          <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-2 col-md-4 d-flex gap-1">
+      <button type="submit" class="btn btn-primary btn-sm flex-grow-1"><i class="bi bi-funnel me-1"></i>Apply</button>
+      <a href="{{ url_for('coordinator.board') }}" class="btn btn-outline-secondary btn-sm">Clear</a>
+    </div>
+  </form>
+</div>
+
+<!-- Ranked Priority Board Cards -->
+<div class="d-flex flex-column gap-3">
+  {% if incidents %}
+    {% for inc in incidents %}
+      <div class="incident-card severity-border-{{ 'Resolved' if inc.status == 'Resolved' else inc.severity }} p-3 p-md-4">
+        <div class="row g-3 align-items-center">
+          <div class="col-lg-8">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+              <span class="fw-bold small text-dark">{{ inc.tracking_code }}</span>
+              <span class="badge {{ SEVERITY_META[inc.severity].badge_class }}">{{ inc.severity }}</span>
+              <span class="badge {{ STATUS_META[inc.status].badge_class }}">{{ inc.status }}</span>
+              <span class="badge bg-light text-dark border">{{ inc.incident_type }}</span>
+              {% if inc.verification_status == 'Pending' %}
+                <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i>Pending Verification</span>
+              {% elif inc.verification_status == 'Rejected' %}
+                <span class="badge bg-secondary">Rejected</span>
+              {% endif %}
+            </div>
+
+            <h2 class="h5 fw-bold mb-1">
+              <a href="{{ url_for('main.incident_detail', incident_id=inc.id) }}" class="text-decoration-none text-dark">
+                {{ inc.title }}
+              </a>
+            </h2>
+            <p class="small text-secondary mb-2">{{ inc.description }}</p>
+
+            <div class="small text-muted d-flex flex-wrap gap-3">
+              <span><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ inc.address }} &bull; <strong>{{ inc.locality }}</strong> ({{ inc.borough }})</span>
+              <span><i class="bi bi-people-fill me-1"></i>{{ inc.people_affected }} affected</span>
+              <span><i class="bi bi-hourglass me-1"></i>Wait: {{ inc.wait_minutes }}m</span>
+              <span><i class="bi bi-person me-1"></i>Reporter: {{ inc.reporter_name }}</span>
+              {% if inc.assigned_team_name %}
+                <span class="text-primary fw-semibold"><i class="bi bi-shield-fill me-1"></i>{{ inc.assigned_team_name }} ({{ inc.assigned_team_code }})</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="col-lg-4 d-flex flex-column align-items-lg-end gap-2">
+            <div class="text-lg-end">
+              <span class="priority-pill tier-{{ inc.priority_tier }}" title="Severity {{ inc.severity_pts }} + People {{ inc.people_pts }} + Wait {{ inc.wait_pts }}">
+                <i class="bi bi-fire"></i>Smart Score: {{ inc.total_score }}
+              </span>
+              <div class="text-muted mt-1" style="font-size: 0.74rem;">
+                Sev {{ inc.severity_pts|int }} + Affected {{ inc.people_pts|int }} + Wait {{ inc.wait_pts }}
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              {% if inc.verification_status == 'Pending' %}
+                <form method="post" action="{{ url_for('coordinator.verify_incident', incident_id=inc.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <input type="hidden" name="decision" value="Approved" />
+                  <button type="submit" class="btn btn-sm btn-warning fw-semibold">
+                    <i class="bi bi-check2-circle me-1"></i>Verify &amp; Alert Locality
+                  </button>
+                </form>
+              {% endif %}
+
+              {% if inc.status != 'Resolved' %}
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary fw-semibold"
+                  data-bs-toggle="modal"
+                  data-bs-target="#assignTeamModal"
+                  data-incident-id="{{ inc.id }}"
+                  data-tracking-code="{{ inc.tracking_code }}"
+                  data-incident-title="{{ inc.title }}"
+                >
+                  <i class="bi bi-truck me-1"></i>{{ 'Reassign Unit' if inc.assigned_team_id else 'Assign Free Team' }}
+                </button>
+              {% endif %}
+
+              <a href="{{ url_for('main.incident_detail', incident_id=inc.id) }}" class="btn btn-sm btn-outline-dark">Details</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="osny-card p-5 text-center text-muted">
+      No incidents match the active filter criteria.
+    </div>
+  {% endif %}
+</div>
+
+<!-- Assign Free Response Team Modal -->
+<div class="modal fade" id="assignTeamModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title"><i class="bi bi-truck me-2"></i>Dispatch Response Team</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted mb-2">Assigning a Free unit transitions the incident to <strong>Dispatched</strong> and marks the unit <strong>Busy</strong>.</p>
+          <div class="alert alert-light border small fw-bold mb-3" data-modal-incident-title>Incident</div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Select Available (Free) Response Team *</label>
+            <select class="form-select" name="team_id" required>
+              {% if free_teams %}
+                <option value="">Choose free squad...</option>
+                {% for t in free_teams %}
+                  <option value="{{ t.id }}">{{ t.name }} ({{ t.code }}) — {{ t.base_locality }} [{{ t.specialty }}]</option>
+                {% endfor %}
+              {% else %}
+                <option value="">No free teams currently available</option>
+              {% endif %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Dispatch Orders / Notes</label>
+            <textarea class="form-control" name="note" rows="2" placeholder="Optional tactical dispatch instructions..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary fw-semibold" {% if not free_teams %}disabled{% endif %}>Confirm Dispatch</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

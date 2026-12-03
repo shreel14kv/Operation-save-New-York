@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OSNY Emergency Alert - {{ incident.tracking_code }}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f1f5f9;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="620" cellspacing="0" cellpadding="0" style="max-width:620px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;">
+          <tr>
+            <td style="background:#0f172a;color:#ffffff;padding:20px 24px;">
+              <div style="font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:#94a3b8;font-weight:700;">
+                Operation: Save New York &bull; Emergency Alert System
+              </div>
+              <h1 style="margin:6px 0 0;font-size:20px;line-height:1.3;color:#ffffff;">
+                {{ incident.severity | upper }} EMERGENCY ALERT: {{ incident.incident_type }}
+              </h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="background:{{ severity_color }};color:#ffffff;padding:10px 24px;font-size:14px;font-weight:700;">
+              Affected Locality: {{ incident.locality }} ({{ incident.borough }}) &bull; Tracking ID: {{ incident.tracking_code }}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px;">
+              <p style="margin:0 0 14px;font-size:15px;">
+                Hello <strong>{{ recipient.full_name }}</strong>,
+              </p>
+              <p style="margin:0 0 18px;font-size:15px;line-height:1.5;color:#334155;">
+                A verified emergency incident has been reported in your registered locality (<strong>{{ incident.locality }}</strong>). Please review the details and follow the safety instructions below.
+              </p>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="8" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:20px;font-size:14px;">
+                <tr>
+                  <td width="35%" style="font-weight:700;color:#475569;">Incident</td>
+                  <td>{{ incident.title }}</td>
+                </tr>
+                <tr>
+                  <td style="font-weight:700;color:#475569;">Emergency Type</td>
+                  <td>{{ incident.incident_type }}</td>
+                </tr>
+                <tr>
+                  <td style="font-weight:700;color:#475569;">Severity Level</td>
+                  <td><strong style="color:{{ severity_color }};">{{ incident.severity }}</strong></td>
+                </tr>
+                <tr>
+                  <td style="font-weight:700;color:#475569;">Location</td>
+                  <td>{{ incident.address }} ({{ incident.locality }}, {{ incident.borough }})</td>
+                </tr>
+                <tr>
+                  <td style="font-weight:700;color:#475569;">People Affected</td>
+                  <td>{{ incident.people_affected }}</td>
+                </tr>
+                <tr>
+                  <td style="font-weight:700;color:#475569;">Reporting Time</td>
+                  <td>{{ incident.reported_at }}</td>
+                </tr>
+                <tr>
+                  <td style="font-weight:700;color:#475569;">Current Status</td>
+                  <td>{{ incident.status }}</td>
+                </tr>
+              </table>
+
+              <h2 style="margin:0 0 8px;font-size:16px;color:#0f172a;">Situation Summary</h2>
+              <p style="margin:0 0 18px;font-size:14px;line-height:1.55;color:#334155;">
+                {{ incident.description }}
+              </p>
+
+              <div style="background:#fff7ed;border-left:4px solid #ea580c;padding:14px 16px;border-radius:4px;margin-bottom:20px;">
+                <h3 style="margin:0 0 8px;font-size:15px;color:#9a3412;">Safety Instructions</h3>
+                <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.5;color:#7c2d12;">
+                  {% for tip in safety_instructions %}
+                  <li style="margin-bottom:4px;">{{ tip }}</li>
+                  {% endfor %}
+                </ul>
+              </div>
+
+              <div style="text-align:center;margin:24px 0 16px;">
+                <a href="{{ updates_url }}" style="display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:700;font-size:14px;">
+                  View Verified Live Updates on OSNY
+                </a>
+              </div>
+
+              <p style="margin:0;font-size:12px;color:#64748b;line-height:1.5;">
+                For official updates, check the OSNY Alert Center at <a href="{{ updates_url }}" style="color:#0284c7;">{{ updates_url }}</a>.
+                You can update your locality or channel preferences at <a href="{{ preferences_url }}" style="color:#0284c7;">Notification Preferences</a>.
+                {% if incident.severity == 'Critical' %}
+                Note: Critical life-safety alerts are prioritized in accordance with NYC emergency public-safety protocols.
+                {% endif %}
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

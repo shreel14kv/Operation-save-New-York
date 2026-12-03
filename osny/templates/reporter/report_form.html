@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}Report Emergency - Operation: Save New York{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-xl-10">
+    <div class="osny-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h1 class="h4 fw-bold mb-1 text-danger"><i class="bi bi-exclamation-octagon-fill me-2"></i>Report NYC Emergency Incident</h1>
+          <p class="text-muted small mb-0">Reports are validated immediately, ranked on the Coordinator Priority Board, and alert registered residents in the affected locality.</p>
+        </div>
+        <a href="{{ url_for('reporter.dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+      </div>
+
+      <form method="post" action="{{ url_for('reporter.report_incident') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="row g-3" data-locality-group>
+          <div class="col-md-8">
+            <label class="form-label fw-semibold">Incident Title / Headline *</label>
+            <input type="text" class="form-control" name="title" placeholder="e.g., High-Rise Transformer Fire on 5th Ave" value="{{ form_data.get('title', '') }}" required />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Emergency Type *</label>
+            <select class="form-select" name="incident_type" required>
+              <option value="">Select type...</option>
+              {% for t in incident_types %}
+                <option value="{{ t }}" {% if form_data.get('incident_type') == t %}selected{% endif %}>{{ t }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Severity Level *</label>
+            <select class="form-select" name="severity" required>
+              {% for s in severities %}
+                <option value="{{ s }}" {% if form_data.get('severity', 'High') == s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Estimated People Affected *</label>
+            <input type="number" min="0" max="100000" class="form-control" name="people_affected" value="{{ form_data.get('people_affected', '5') }}" required />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Incident Time</label>
+            <input type="text" class="form-control" name="incident_time" placeholder="Auto-filled current UTC if blank" value="{{ form_data.get('incident_time', '') }}" />
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">NYC Borough *</label>
+            <select class="form-select" name="borough" data-borough-select required>
+              {% for b in boroughs %}
+                <option value="{{ b }}" {% if form_data.get('borough', current_user.borough) == b %}selected{% endif %}>{{ b }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Affected Locality / Neighborhood *</label>
+            <select class="form-select" name="locality" id="reportLocality" data-locality-select required>
+              {% for loc in localities %}
+                <option
+                  value="{{ loc.name }}"
+                  data-borough="{{ loc.borough }}"
+                  data-lat="{{ loc.lat }}"
+                  data-lng="{{ loc.lng }}"
+                  {% if form_data.get('locality', current_user.locality) == loc.name %}selected{% endif %}
+                >
+                  {{ loc.name }} ({{ loc.borough }})
+                </option>
+              {% endfor %}
+              <option value="__custom__" {% if form_data.get('locality') == '__custom__' %}selected{% endif %}>Other / Custom Locality...</option>
+            </select>
+            <div class="mt-2 d-none" data-custom-locality-wrap>
+              <input type="text" class="form-control" name="custom_locality" data-custom-locality-input placeholder="Enter neighborhood name" value="{{ form_data.get('custom_locality', '') }}" />
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Street Address / Landmark *</label>
+            <input type="text" class="form-control" name="address" placeholder="e.g., 350 5th Ave" value="{{ form_data.get('address', '') }}" required />
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold">Situation Description *</label>
+            <textarea class="form-control" name="description" rows="3" placeholder="Describe hazards, trapped civilians, smoke/structural damage, or urgent access needs..." required>{{ form_data.get('description', '') }}</textarea>
+          </div>
+
+          <!-- Interactive NYC Leaflet Map Pin Picker -->
+          <div class="col-12">
+            <label class="form-label fw-semibold">
+              <i class="bi bi-pin-map-fill text-primary me-1"></i>Pin Exact Location on NYC Map (Click or Drag Marker)
+            </label>
+            <div id="reportMapPicker" class="osny-map-picker mb-2"></div>
+            <div class="row g-2">
+              <div class="col-md-4">
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text">Latitude</span>
+                  <input type="text" class="form-control" id="latitudeInput" name="latitude" value="{{ form_data.get('latitude', '40.7549') }}" />
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text">Longitude</span>
+                  <input type="text" class="form-control" id="longitudeInput" name="longitude" value="{{ form_data.get('longitude', '-73.9840') }}" />
+                </div>
+              </div>
+              <div class="col-md-4 d-flex align-items-center">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="require_verification" id="reqVerifChk" {% if form_data.get('require_verification') %}checked{% endif %} />
+                  <label class="form-check-label small text-muted" for="reqVerifChk">
+                    Hold public alerts for manual coordinator verification
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- FEATURE 2: OPTIONAL VOLUNTEER REGISTRATION -->
+          <div class="col-12 mt-4">
+            <div class="border border-primary border-opacity-25 rounded-3 p-3 p-md-4 bg-light">
+              <h2 class="h5 fw-bold mb-1"><i class="bi bi-person-heart text-primary me-2"></i>Would you also like to volunteer and help people affected by this emergency?</h2>
+              <p class="small text-muted mb-3">Volunteering is completely optional. You can submit an emergency report without volunteering.</p>
+
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="volunteer-choice-card d-block h-100">
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" name="volunteer_choice" value="no" {% if form_data.get('volunteer_choice', 'no') != 'yes' %}checked{% endif %} />
+                      <span class="fw-bold d-block">No, I only want to report the emergency.</span>
+                      <span class="small text-muted">Submit the emergency report immediately without volunteer registration.</span>
+                    </div>
+                  </label>
+                </div>
+                <div class="col-md-6">
+                  <label class="volunteer-choice-card d-block h-100">
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" name="volunteer_choice" value="yes" {% if form_data.get('volunteer_choice') == 'yes' %}checked{% endif %} />
+                      <span class="fw-bold d-block">Yes, I am available to volunteer.</span>
+                      <span class="small text-muted">Register as a community volunteer linked to this emergency for coordinator review.</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Progressive Volunteer Registration Section -->
+              <div id="volunteerRegistrationSection" class="mt-4 pt-3 border-top {% if form_data.get('volunteer_choice') != 'yes' %}d-none{% endif %}">
+                <div class="alert alert-info small py-2 mb-3">
+                  <i class="bi bi-shield-lock me-1"></i><strong>Privacy Notice:</strong> Your mobile number and personal details are protected and shared only with authorized emergency coordinators when assigning tasks.
+                </div>
+
+                <div class="row g-3">
+                  <div class="col-md-4">
+                    <label class="form-label fw-semibold">Volunteer Full Name *</label>
+                    <input type="text" class="form-control" name="vol_full_name" data-vol-required value="{{ form_data.get('vol_full_name', current_user.full_name) }}" />
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label fw-semibold">Mobile Number *</label>
+                    <input type="tel" class="form-control" name="vol_mobile_number" data-vol-required value="{{ form_data.get('vol_mobile_number', current_user.mobile_number or '') }}" placeholder="+12125550199" />
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label fw-semibold">Volunteer Locality *</label>
+                    <input type="text" class="form-control" name="vol_locality" data-vol-required value="{{ form_data.get('vol_locality', current_user.locality) }}" />
+                  </div>
+
+                  <div class="col-md-4">
+                    <label class="form-label fw-semibold">Available Time Window *</label>
+                    <input type="text" class="form-control" name="vol_available_time" data-vol-required placeholder="e.g., Immediate / Next 4 Hours" value="{{ form_data.get('vol_available_time', '') }}" />
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label fw-semibold">Availability Status *</label>
+                    <select class="form-select" name="vol_availability_status">
+                      {% for av in volunteer_availability %}
+                        <option value="{{ av }}" {% if form_data.get('vol_availability_status', 'Available Now') == av %}selected{% endif %}>{{ av }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label fw-semibold">Preferred Volunteer Role *</label>
+                    <select class="form-select" name="vol_preferred_role" data-vol-required>
+                      <option value="">Select preferred role...</option>
+                      {% for vr in volunteer_roles %}
+                        <option value="{{ vr }}" {% if form_data.get('vol_preferred_role') == vr %}selected{% endif %}>{{ vr }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+
+                  <div class="col-12">
+                    <label class="form-label fw-semibold">Relevant Skills *</label>
+                    <div class="row g-2 mb-2">
+                      {% for sk in volunteer_skills %}
+                        <div class="col-sm-6 col-md-3">
+                          <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="vol_skills" value="{{ sk }}" id="skill_{{ loop.index }}" {% if sk in selected_skills %}checked{% endif %} />
+                            <label class="form-check-label small" for="skill_{{ loop.index }}">{{ sk }}</label>
+                          </div>
+                        </div>
+                      {% endfor %}
+                    </div>
+                    <input type="text" class="form-control form-control-sm" name="vol_skills_extra" placeholder="Additional skills or certifications (optional)" value="{{ form_data.get('vol_skills_extra', '') }}" />
+                  </div>
+
+                  <div class="col-12">
+                    <label class="form-label fw-semibold">What kind of assistance can you provide? *</label>
+                    <textarea class="form-control" name="vol_assistance_type" rows="2" data-vol-required placeholder="e.g., Distributing water/medical kits, guiding evacuees, assisting elderly residents...">{{ form_data.get('vol_assistance_type', '') }}</textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 d-flex justify-content-end gap-2 mt-3">
+            <a href="{{ url_for('reporter.dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-danger btn-lg px-4 fw-semibold">
+              <i class="bi bi-send-fill me-1"></i>Submit Emergency Report
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}

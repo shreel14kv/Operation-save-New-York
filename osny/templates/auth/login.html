@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Sign In - Operation: Save New York{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center g-4 py-2">
+  <div class="col-lg-5">
+    <div class="osny-card p-4">
+      <h1 class="h4 fw-bold mb-1">Command Portal Sign In</h1>
+      <p class="text-muted small mb-4">Sign in with your Reporter, Coordinator, or Responder credentials.</p>
+
+      <form method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="mb-3">
+          <label for="loginIdentifier" class="form-label fw-semibold">Username or Email</label>
+          <input type="text" class="form-control" id="loginIdentifier" name="identifier" value="{{ identifier }}" required autofocus />
+        </div>
+        <div class="mb-3">
+          <label for="loginPassword" class="form-label fw-semibold">Password</label>
+          <input type="password" class="form-control" id="loginPassword" name="password" required />
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+          <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+        </button>
+      </form>
+
+      <div class="text-center mt-3 small">
+        New to Operation: Save New York?
+        <a href="{{ url_for('auth.register') }}" class="fw-semibold text-decoration-none">Create an account</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="osny-card p-4 h-100">
+      <h2 class="h5 fw-bold mb-1"><i class="bi bi-key-fill text-primary me-1"></i>Demo Role Access</h2>
+      <p class="text-muted small mb-3">Click any role card below to auto-fill credentials (Password: <code>SaveNY2026!</code>).</p>
+
+      <div class="d-flex flex-column gap-2">
+        <button type="button" class="btn text-start border rounded-3 p-3 demo-card bg-light" data-demo-user="coordinator" data-demo-pass="SaveNY2026!">
+          <div class="d-flex justify-content-between align-items-center">
+            <strong class="text-dark">Reed Richards (Coordinator)</strong>
+            <span class="badge bg-dark">Coordinator</span>
+          </div>
+          <div class="small text-muted">Priority Board, Team Dispatch, Volunteer Review, Alert Logs &amp; Analytics</div>
+        </button>
+
+        <button type="button" class="btn text-start border rounded-3 p-3 demo-card bg-light" data-demo-user="reporter" data-demo-pass="SaveNY2026!">
+          <div class="d-flex justify-content-between align-items-center">
+            <strong class="text-dark">Peter Parker (Reporter / Volunteer)</strong>
+            <span class="badge bg-primary">Reporter</span>
+          </div>
+          <div class="small text-muted">Midtown Manhattan &bull; Report emergencies, receive locality alerts &amp; volunteer</div>
+        </button>
+
+        <button type="button" class="btn text-start border rounded-3 p-3 demo-card bg-light" data-demo-user="maya_reporter" data-demo-pass="SaveNY2026!">
+          <div class="d-flex justify-content-between align-items-center">
+            <strong class="text-dark">Maya Lin (Reporter / Volunteer)</strong>
+            <span class="badge bg-primary">Reporter</span>
+          </div>
+          <div class="small text-muted">Downtown Brooklyn &bull; Has pending volunteer application</div>
+        </button>
+
+        <button type="button" class="btn text-start border rounded-3 p-3 demo-card bg-light" data-demo-user="responder" data-demo-pass="SaveNY2026!">
+          <div class="d-flex justify-content-between align-items-center">
+            <strong class="text-dark">Johnny Storm (Responder - FF-TORCH)</strong>
+            <span class="badge bg-success">Responder</span>
+          </div>
+          <div class="small text-muted">Field Console scoped strictly to FF-TORCH assigned incidents</div>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
