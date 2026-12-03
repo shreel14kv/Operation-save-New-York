@@ -5,7 +5,7 @@ from __future__ import annotations
 from flask import Blueprint, abort, g, jsonify, render_template
 
 from osny.db import get_db
-from osny.services.analytics import get_board_summary
+from osny.services.analytics import get_board_summary, get_recent_activity
 from osny.services.priority import compute_smart_priority, enrich_and_rank_incidents
 from osny.utils.auth_guards import login_required
 from osny.utils.constants import SAFETY_INSTRUCTIONS_BY_TYPE
@@ -15,7 +15,7 @@ main_bp = Blueprint("main", __name__)
 
 @main_bp.route("/")
 def index():
-    """Public / Command overview showcasing live NYC emergency posture."""
+    """Public Emergency Operations overview showcasing verified data, live map, and updates."""
     db = get_db()
     summary = get_board_summary()
     recent_rows = db.execute(
@@ -29,6 +29,7 @@ def index():
         """
     ).fetchall()
     ranked_recent = enrich_and_rank_incidents(recent_rows)[:5]
+    recent_updates = get_recent_activity(limit=6)
     teams = [
         dict(r)
         for r in db.execute(
@@ -39,6 +40,7 @@ def index():
         "index.html",
         summary=summary,
         recent_incidents=ranked_recent,
+        recent_updates=recent_updates,
         teams=teams,
     )
 
@@ -68,15 +70,13 @@ def incident_detail(incident_id: int):
     incident = dict(row)
     user = g.user
 
-    # Non-coordinators can view details if it's their own report, assigned to their team,
-    # or an approved public emergency alert for situational awareness (without PII).
     is_owner = incident["reporter_id"] == user["id"]
     is_assigned_responder = (
         user["role"] == "responder"
         and user.get("team_id") is not None
         and incident.get("assigned_team_id") == user["team_id"]
     )
-    if user["role"] != "coordinator" and not (
+    if user["role"] not in ("coordinator", "admin") and not (
         is_owner or is_assigned_responder or incident["verification_status"] == "Approved"
     ):
         abort(403)
@@ -98,7 +98,7 @@ def incident_detail(incident_id: int):
     ]
 
     free_teams = []
-    if user["role"] == "coordinator":
+    if user["role"] in ("coordinator", "admin"):
         free_teams = [
             dict(r)
             for r in db.execute(
@@ -106,9 +106,8 @@ def incident_detail(incident_id: int):
             ).fetchall()
         ]
 
-    # Check if current reporter already volunteered for this incident
     my_volunteer_app = None
-    if user["role"] == "reporter":
+    if user["role"] in ("reporter", "citizen", "volunteer"):
         vrow = db.execute(
             "SELECT * FROM volunteer_applications WHERE user_id = ? AND incident_id = ?",
             (user["id"], incident_id),
@@ -116,9 +115,14 @@ def incident_detail(incident_id: int):
         if vrow:
             my_volunteer_app = dict(vrow)
 
+    assigned_volunteers_count = db.execute(
+        "SELECT COUNT(*) FROM volunteer_assignments WHERE incident_id = ? AND status IN ('Assigned', 'In Progress')",
+        (incident_id,),
+    ).fetchone()[0]
+
     safety_tips = SAFETY_INSTRUCTIONS_BY_TYPE.get(
         incident["incident_type"],
-        ["Follow official NYC emergency personnel instructions and keep clear of active zones."],
+        ["Follow official emergency personnel instructions and keep clear of active zones."],
     )
 
     return render_template(
@@ -128,7 +132,8 @@ def incident_detail(incident_id: int):
         free_teams=free_teams,
         safety_tips=safety_tips,
         my_volunteer_app=my_volunteer_app,
-        can_see_reporter_identity=(user["role"] == "coordinator" or is_owner),
+        assigned_volunteers_count=assigned_volunteers_count,
+        can_see_reporter_identity=(user["role"] in ("coordinator", "admin") or is_owner),
     )
 
 

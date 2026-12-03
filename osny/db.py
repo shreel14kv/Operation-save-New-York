@@ -1,4 +1,4 @@
-"""SQLite database initialization, connection handling, and realistic seed data."""
+"""SQLite database initialization, connection handling, and clearly marked demo seed data."""
 
 from __future__ import annotations
 
@@ -70,7 +70,9 @@ CREATE TABLE IF NOT EXISTS users (
     borough TEXT NOT NULL DEFAULT 'Manhattan',
     locality TEXT NOT NULL DEFAULT 'Midtown Manhattan',
     password_hash TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('reporter', 'coordinator', 'responder')),
+    role TEXT NOT NULL CHECK (
+        role IN ('citizen', 'reporter', 'volunteer', 'coordinator', 'responder', 'admin')
+    ),
     team_id INTEGER REFERENCES teams(id) ON DELETE SET NULL,
     is_active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL
@@ -103,6 +105,7 @@ CREATE TABLE IF NOT EXISTS incidents (
     description TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'Reported' CHECK (status IN ('Reported', 'Dispatched', 'In Progress', 'Resolved')),
     verification_status TEXT NOT NULL DEFAULT 'Approved' CHECK (verification_status IN ('Pending', 'Approved', 'Rejected')),
+    is_demo INTEGER NOT NULL DEFAULT 0,
     verified_by_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
     verified_at TEXT,
     alert_dispatched_at TEXT,
@@ -180,7 +183,7 @@ CREATE TABLE IF NOT EXISTS volunteer_applications (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     application_code TEXT NOT NULL UNIQUE,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    incident_id INTEGER NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
+    incident_id INTEGER REFERENCES incidents(id) ON DELETE CASCADE,
     full_name TEXT NOT NULL,
     mobile_number TEXT NOT NULL,
     borough TEXT NOT NULL,
@@ -204,9 +207,12 @@ CREATE TABLE IF NOT EXISTS volunteer_applications (
     review_notes TEXT,
     reviewed_at TEXT,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    UNIQUE(user_id, incident_id)
+    updated_at TEXT NOT NULL
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_volunteer_user_incident
+    ON volunteer_applications(user_id, incident_id)
+    WHERE incident_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS volunteer_assignments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -225,12 +231,43 @@ CREATE TABLE IF NOT EXISTS volunteer_assignments (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS resq_conversations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_key TEXT NOT NULL UNIQUE,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    consent_saved INTEGER NOT NULL DEFAULT 0,
+    language TEXT NOT NULL DEFAULT 'en' CHECK (language IN ('en', 'hi')),
+    region TEXT NOT NULL DEFAULT 'NYC',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS resq_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    conversation_id INTEGER NOT NULL REFERENCES resq_conversations(id) ON DELETE CASCADE,
+    role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+    category TEXT,
+    content TEXT NOT NULL,
+    provider_used TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS resq_feedback (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id INTEGER NOT NULL REFERENCES resq_messages(id) ON DELETE CASCADE,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    rating TEXT NOT NULL CHECK (rating IN ('helpful', 'not_helpful', 'unsafe_report')),
+    reason TEXT,
+    created_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_users_locality ON users(LOWER(locality));
 CREATE INDEX IF NOT EXISTS idx_incidents_status_severity ON incidents(status, severity);
 CREATE INDEX IF NOT EXISTS idx_incidents_locality ON incidents(LOWER(locality));
 CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON notifications(user_id, is_read, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_deliveries_job_status ON notification_deliveries(job_id, status);
 CREATE INDEX IF NOT EXISTS idx_volunteer_apps_user ON volunteer_applications(user_id, status);
+CREATE INDEX IF NOT EXISTS idx_resq_messages_conv ON resq_messages(conversation_id, id ASC);
 """
 
 
@@ -247,7 +284,7 @@ def init_db(app: Flask, seed: bool = True) -> None:
 
 
 def seed_initial_data(conn: sqlite3.Connection) -> None:
-    """Insert initial Fantastic Four + NYC teams, users, incidents, and sample volunteer data."""
+    """Insert initial independent + Fantastic Four response units, demo users, and clearly marked demo scenarios."""
     existing_users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
     if existing_users > 0:
         return
@@ -265,7 +302,7 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             -73.9840,
             "Free",
             "Reed Richards",
-            "Channel 4-Alpha",
+            "OSNY-TAC-4A",
             now,
         ),
         (
@@ -278,7 +315,7 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             -74.0113,
             "Busy",
             "Johnny Storm",
-            "Channel 4-Flame",
+            "OSNY-TAC-4F",
             now,
         ),
         (
@@ -291,46 +328,46 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             -73.9845,
             "Busy",
             "Ben Grimm",
-            "Channel 4-Granite",
+            "OSNY-TAC-4G",
             now,
         ),
         (
             "Invisible Shield Hazmat & Medical",
             "FF-SHIELD",
-            "Force-Field Containment & Hazmat",
+            "Containment & Hazmat Stabilization",
             "Manhattan",
             "Upper East Side",
             40.7736,
             -73.9566,
             "Free",
             "Sue Storm",
-            "Channel 4-Shield",
+            "OSNY-TAC-4S",
             now,
         ),
         (
-            "FDNY Ladder 42 / Bronx Rescue",
-            "FDNY-L42",
-            "Urban Fire Suppression & Ladder Rescue",
+            "Bronx Community Fire & Rescue Unit",
+            "OSNY-BX1",
+            "Urban Fire Suppression & Ladder Support",
             "Bronx",
             "South Bronx",
             40.8164,
             -73.9175,
             "Free",
             "Capt. Elena Morales",
-            "FDNY-TAC-2",
+            "OSNY-BX-02",
             now,
         ),
         (
-            "NYPD ESU Squad 1 Queens",
-            "NYPD-ESU1",
-            "Tactical Perimeter & Transit Emergencies",
+            "Queens Corridor & Transit Response",
+            "OSNY-QN1",
+            "Perimeter Safety & Utility Support",
             "Queens",
             "Astoria",
             40.7644,
             -73.9235,
             "Free",
-            "Sgt. Marcus Vance",
-            "ESU-TAC-7",
+            "Marcus Vance",
+            "OSNY-QN-07",
             now,
         ),
     ]
@@ -353,6 +390,18 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
 
     users_seed = [
         (
+            "Dr. Victor Alvarez",
+            "admin",
+            "admin@osny.nyc",
+            "+12125550190",
+            "Manhattan",
+            "Midtown Manhattan",
+            demo_pw,
+            "admin",
+            None,
+            now,
+        ),
+        (
             "Reed Richards",
             "coordinator",
             "coordinator@osny.nyc",
@@ -365,6 +414,18 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             now,
         ),
         (
+            "Sarah Jenkins",
+            "citizen",
+            "citizen@osny.nyc",
+            "+12125550111",
+            "Manhattan",
+            "Midtown Manhattan",
+            demo_pw,
+            "citizen",
+            None,
+            now,
+        ),
+        (
             "Peter Parker",
             "reporter",
             "reporter@osny.nyc",
@@ -373,6 +434,18 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             "Midtown Manhattan",
             demo_pw,
             "reporter",
+            None,
+            now,
+        ),
+        (
+            "David Chen",
+            "volunteer",
+            "volunteer@osny.nyc",
+            "+12125550135",
+            "Manhattan",
+            "Midtown Manhattan",
+            demo_pw,
+            "volunteer",
             None,
             now,
         ),
@@ -452,7 +525,6 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
         for row in conn.execute("SELECT id, username FROM users").fetchall()
     }
 
-    # Seed notification preferences for all users
     for uid in user_ids.values():
         conn.execute(
             """
@@ -477,9 +549,10 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             "350 W 42nd St, Midtown Manhattan, NY",
             40.7577,
             -73.9922,
-            "High-voltage electrical transformer explosion triggered intense smoke across two commercial floors near transit exits.",
+            "Electrical substation transformer failure causing heavy smoke across two commercial levels near transit access.",
             "Reported",
             "Approved",
+            1,
             user_ids["coordinator"],
             _offset_iso(35),
             _offset_iso(35),
@@ -504,9 +577,10 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             "210 Willoughby St, Downtown Brooklyn, NY",
             40.6924,
             -73.9822,
-            "Heavy steel scaffolding collapsed over pedestrian walkway during renovation. Multiple commuters reported trapped.",
+            "Exterior steel scaffolding collapsed across pedestrian sidewalk during facade repair.",
             "Dispatched",
             "Approved",
+            1,
             user_ids["coordinator"],
             _offset_iso(50),
             _offset_iso(50),
@@ -531,9 +605,10 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             "48 South St, Lower Manhattan, NY",
             40.7034,
             -74.0078,
-            "Rapidly spreading lithium battery storage fire at pier annex; heavy smoke drifting east.",
+            "Lithium storage unit fire at pier annex; containment perimeter established.",
             "In Progress",
             "Approved",
+            1,
             user_ids["coordinator"],
             _offset_iso(90),
             _offset_iso(90),
@@ -558,9 +633,10 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             "31-10 Astoria Blvd, Astoria, NY",
             40.7703,
             -73.9178,
-            "Excavation crew struck a pressurized 8-inch gas main. Strong odor across four blocks.",
+            "Excavation crew struck an underground distribution line; odor detected across four blocks.",
             "Reported",
             "Approved",
+            1,
             user_ids["coordinator"],
             _offset_iso(22),
             _offset_iso(22),
@@ -585,9 +661,10 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             "425 E 149th St, South Bronx, NY",
             40.8158,
             -73.9163,
-            "Street flooding affecting residential ground floors and backup generator room.",
+            "Water main rupture causing street-level flooding and electrical room shutdown.",
             "Reported",
             "Approved",
+            1,
             user_ids["coordinator"],
             _offset_iso(42),
             _offset_iso(42),
@@ -603,7 +680,7 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
         ),
         (
             "OSNY-2026-006",
-            "Midtown Chemical Vapor Spill Contained",
+            "Chemical Vapor Spill Contained",
             "Gas Leak / Hazmat",
             "High",
             12,
@@ -612,9 +689,10 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             "1240 Lexington Ave, Upper East Side, NY",
             40.7781,
             -73.9562,
-            "Lab delivery container leaked volatile solvent; perimeter secured and neutralized.",
+            "Commercial solvent container leak secured and air quality verified clear.",
             "Resolved",
             "Approved",
+            1,
             user_ids["coordinator"],
             _offset_iso(240),
             _offset_iso(240),
@@ -630,7 +708,7 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
         ),
         (
             "OSNY-2026-007",
-            "Staten Island Ferry Terminal Medical Aid",
+            "Terminal Commuter Medical Assistance",
             "Medical / Mass Casualty",
             "Low",
             6,
@@ -639,9 +717,10 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             "1 Bay St, St. George, Staten Island, NY",
             40.6433,
             -74.0732,
-            "Heat exhaustion and slip injuries during commuter rush; on-site triage completed.",
+            "Commuter heat exhaustion and minor injuries treated during rush hour triage.",
             "Resolved",
             "Approved",
+            1,
             user_ids["coordinator"],
             _offset_iso(360),
             _offset_iso(360),
@@ -655,6 +734,34 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             _offset_iso(310),
             _offset_iso(310),
         ),
+        (
+            "OSNY-2026-008",
+            "Unverified Smoke Plume Report Near Chelsea Pier",
+            "Fire",
+            "Medium",
+            9,
+            "Manhattan",
+            "Chelsea",
+            "Pier 61, Chelsea, NY",
+            40.7478,
+            -74.0085,
+            "Citizen witness reported dark smoke rising near loading bay; awaiting coordinator verification before public locality broadcast.",
+            "Reported",
+            "Pending",
+            1,
+            None,
+            None,
+            None,
+            user_ids["reporter"],
+            None,
+            None,
+            _offset_iso(12),
+            _offset_iso(10),
+            None,
+            None,
+            None,
+            _offset_iso(10),
+        ),
     ]
 
     conn.executemany(
@@ -662,10 +769,10 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
         INSERT INTO incidents (
             tracking_code, title, incident_type, severity, people_affected,
             borough, locality, address, latitude, longitude, description,
-            status, verification_status, verified_by_id, verified_at, alert_dispatched_at,
+            status, verification_status, is_demo, verified_by_id, verified_at, alert_dispatched_at,
             reporter_id, assigned_team_id, assigned_by_id,
             incident_time, reported_at, dispatched_at, in_progress_at, resolved_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         incidents_seed,
     )
@@ -681,7 +788,7 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             user_ids["reporter"],
             None,
             "Reported",
-            "Incident reported and verified. Midtown Manhattan locality alerts issued.",
+            "Demonstration incident logged and verified. Midtown Manhattan locality alerts issued.",
             _offset_iso(35),
         ),
         (
@@ -689,7 +796,7 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             user_ids["maya_reporter"],
             None,
             "Reported",
-            "Collapse reported in Downtown Brooklyn.",
+            "Structural collapse reported in Downtown Brooklyn.",
             _offset_iso(50),
         ),
         (
@@ -705,7 +812,7 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             user_ids["reporter"],
             None,
             "Reported",
-            "High-intensity pier fire reported.",
+            "High-intensity pier warehouse fire reported.",
             _offset_iso(90),
         ),
         (
@@ -732,6 +839,14 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             "Chemical spill neutralized and air quality cleared.",
             _offset_iso(185),
         ),
+        (
+            incident_ids["OSNY-2026-008"],
+            user_ids["reporter"],
+            None,
+            "Reported",
+            "Queued for coordinator verification prior to locality alert broadcast.",
+            _offset_iso(10),
+        ),
     ]
     conn.executemany(
         """
@@ -742,43 +857,26 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
         updates_seed,
     )
 
-    # Seed initial website notifications so the Bell shows realistic alerts right away
-    conn.execute(
-        """
-        INSERT INTO notifications (
-            user_id, incident_id, notification_type, title, message,
-            locality, severity, is_read, created_at
-        ) VALUES (?, ?, 'emergency_alert', ?, ?, ?, ?, 0, ?)
-        """,
-        (
-            user_ids["reporter"],
-            incident_ids["OSNY-2026-001"],
-            "CRITICAL Fire Alert: Midtown Manhattan",
-            "Substation Transformer Fire at 42nd St (350 W 42nd St). Stay clear of smoke plume and follow OSNY verified updates.",
-            "Midtown Manhattan",
-            "Critical",
-            _offset_iso(35),
-        ),
-    )
-    conn.execute(
-        """
-        INSERT INTO notifications (
-            user_id, incident_id, notification_type, title, message,
-            locality, severity, is_read, created_at
-        ) VALUES (?, ?, 'emergency_alert', ?, ?, ?, ?, 0, ?)
-        """,
-        (
-            user_ids["coordinator"],
-            incident_ids["OSNY-2026-001"],
-            "CRITICAL Fire Alert: Midtown Manhattan",
-            "Substation Transformer Fire at 42nd St (350 W 42nd St). 45 people affected.",
-            "Midtown Manhattan",
-            "Critical",
-            _offset_iso(35),
-        ),
-    )
+    for target_user in ("reporter", "citizen", "volunteer", "coordinator"):
+        conn.execute(
+            """
+            INSERT INTO notifications (
+                user_id, incident_id, notification_type, title, message,
+                locality, severity, is_read, created_at
+            ) VALUES (?, ?, 'emergency_alert', ?, ?, ?, ?, 0, ?)
+            """,
+            (
+                user_ids[target_user],
+                incident_ids["OSNY-2026-001"],
+                "CRITICAL Fire Alert: Midtown Manhattan",
+                "[DEMO] Substation Transformer Fire at 42nd St (350 W 42nd St). Stay clear of smoke plume and monitor verified updates.",
+                "Midtown Manhattan",
+                "Critical",
+                _offset_iso(35),
+            ),
+        )
 
-    # Seed a sample volunteer application linked to OSNY-2026-002 (Maya Lin in Downtown Brooklyn)
+    # Seed volunteer applications: 1 pending verification (Maya), 1 approved (David)
     conn.execute(
         """
         INSERT INTO volunteer_applications (
@@ -803,6 +901,36 @@ def seed_initial_data(conn: sqlite3.Connection) -> None:
             "Pending Verification",
             _offset_iso(48),
             _offset_iso(48),
+        ),
+    )
+    conn.execute(
+        """
+        INSERT INTO volunteer_applications (
+            application_code, user_id, incident_id, full_name, mobile_number,
+            borough, locality, available_time, availability_status, skills,
+            assistance_type, preferred_role, status, reviewed_by_id, review_notes, reviewed_at,
+            created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            "VOL-2026-002",
+            user_ids["volunteer"],
+            incident_ids["OSNY-2026-001"],
+            "David Chen",
+            "+12125550135",
+            "Manhattan",
+            "Midtown Manhattan",
+            "Available All Day",
+            "Available Now",
+            "Supply & Shelter Logistics, Multilingual Translation",
+            "Water/medical kit distribution and shelter check-in coordination",
+            "Supply & Shelter Coordinator",
+            "Approved",
+            user_ids["coordinator"],
+            "Verified background and available for Midtown staging.",
+            _offset_iso(30),
+            _offset_iso(32),
+            _offset_iso(30),
         ),
     )
 

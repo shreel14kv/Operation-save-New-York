@@ -1,11 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="shieldGrad" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2563eb"/>
-      <stop offset="100%" stop-color="#0f172a"/>
-    </linearGradient>
-  </defs>
-  <path d="M32 4L56 13V30C56 45.2 45.8 55.6 32 60C18.2 55.6 8 45.2 8 30V13L32 4Z" fill="url(#shieldGrad)" stroke="#60a5fa" stroke-width="2.5"/>
-  <circle cx="32" cy="31" r="16" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-  <path d="M35.5 21L24 34.5H33V42H37.5V34.5H41V30.5H37.5V21H35.5ZM33 30.5H29.4L33 26.2V30.5Z" fill="#f8fafc"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <rect x="3" y="3" width="42" height="42" rx="6" fill="#0B1726" stroke="#334155" stroke-width="2"/>
+  <path d="M12 24H36M24 12V36" stroke="#1E3A5F" stroke-width="1.5"/>
+  <circle cx="24" cy="24" r="11" stroke="#60A5FA" stroke-width="1.75"/>
+  <circle cx="24" cy="24" r="5" fill="#B91C1C" stroke="#FFFFFF" stroke-width="1.5"/>
+  <path d="M9 9H15M33 9H39M9 39H15M33 39H39" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="square"/>
 </svg>

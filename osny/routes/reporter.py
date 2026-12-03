@@ -30,7 +30,7 @@ def _generate_tracking_code(db) -> str:
 
 
 @reporter_bp.route("/dashboard")
-@role_required("reporter")
+@role_required("reporter", "citizen")
 def dashboard():
     """Display incidents submitted by the logged-in reporter and their volunteer link status."""
     db = get_db()
@@ -83,7 +83,7 @@ def dashboard():
 
 
 @reporter_bp.route("/report", methods=["GET", "POST"])
-@role_required("reporter", "coordinator")
+@role_required("reporter", "citizen", "coordinator", "admin")
 def report_incident():
     """Submit a new emergency report and optionally register as a locality volunteer."""
     db = get_db()
@@ -282,8 +282,10 @@ def report_incident():
             )
         flash(" ".join(msg_parts), "success")
 
-        if g.user["role"] == "coordinator":
+        if g.user["role"] in ("coordinator", "admin"):
             return redirect(url_for("coordinator.board"))
+        if g.user["role"] == "citizen":
+            return redirect(url_for("citizen.dashboard"))
         return redirect(url_for("reporter.dashboard"))
 
     return render_template(

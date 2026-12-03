@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Citizen Portal - Operation: Save New York{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <span class="eyebrow">Resident Safety Portal</span>
+    <h1 class="h3 fw-bold mb-1">Citizen Dashboard &mdash; {{ current_user.locality }}</h1>
+    <p class="text-muted small mb-0">Monitoring verified emergency alerts in {{ current_user.locality }}, {{ current_user.borough }}.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('reporter.report_incident') }}" class="btn btn-danger btn-sm">
+      <i class="bi bi-exclamation-triangle-fill me-1"></i>Report an Emergency
+    </a>
+    <a href="{{ url_for('volunteer.dashboard') }}" class="btn btn-navy btn-sm">
+      <i class="bi bi-person-heart me-1"></i>Volunteer Hub
+    </a>
+    <a href="{{ url_for('notifications.preferences') }}" class="btn btn-outline-dark btn-sm">
+      <i class="bi bi-sliders me-1"></i>Alert Preferences
+    </a>
+  </div>
+</div>
+
+<!-- Resident Alert Subscription Status -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <div class="metric-tile">
+      <div class="metric-label">My Locality</div>
+      <div class="fw-bold fs-6 mt-1">{{ current_user.locality }}</div>
+      <div class="small text-muted">{{ current_user.borough }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="metric-tile">
+      <div class="metric-label">Local Incidents</div>
+      <div class="metric-number text-danger">{{ local_incidents | length }}</div>
+      <div class="small text-muted">Approved in {{ current_user.locality }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="metric-tile">
+      <div class="metric-label">Alert Channels</div>
+      <div class="small fw-semibold mt-1">
+        Web: <span class="{{ 'text-success' if prefs.in_app_enabled else 'text-muted' }}">{{ 'ON' if prefs.in_app_enabled else 'OFF' }}</span> &bull;
+        Email: <span class="{{ 'text-success' if prefs.email_enabled else 'text-muted' }}">{{ 'ON' if prefs.email_enabled else 'OFF' }}</span> &bull;
+        SMS: <span class="{{ 'text-success' if prefs.sms_enabled and prefs.sms_consent_confirmed else 'text-muted' }}">{{ 'ON' if prefs.sms_enabled and prefs.sms_consent_confirmed else 'OFF' }}</span>
+      </div>
+      <div class="small text-muted">Min severity: {{ prefs.min_severity }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="metric-tile">
+      <div class="metric-label">My Activity</div>
+      <div class="metric-number">{{ my_reports | length }} <span class="fs-6 fw-normal text-muted">Reports</span></div>
+      <div class="small text-muted">{{ my_volunteer_apps | length }} volunteer application(s)</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Local Emergencies & Notifications -->
+  <div class="col-lg-7">
+    <div class="osny-panel mb-4">
+      <div class="osny-panel-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Incidents in {{ current_user.locality }}</h2>
+        <a href="{{ url_for('analytics.live_map') }}" class="btn btn-sm btn-outline-dark">View Map</a>
+      </div>
+      <div class="osny-panel-body">
+        {% if local_incidents %}
+          <div class="d-flex flex-column gap-2">
+            {% for inc in local_incidents %}
+              <div class="incident-row-card severity-border-{{ 'Resolved' if inc.status == 'Resolved' else inc.severity }} p-3">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <div>
+                    <div class="d-flex flex-wrap gap-1 mb-1">
+                      <span class="font-mono small fw-bold">{{ inc.tracking_code }}</span>
+                      <span class="{{ 'badge-demo' if inc.is_demo else 'badge-live' }}">{{ 'Demo' if inc.is_demo else 'Live' }}</span>
+                      <span class="osny-badge {{ SEVERITY_META[inc.severity].badge_class }}">{{ inc.severity }}</span>
+                      <span class="osny-badge {{ STATUS_META[inc.status].badge_class }}">{{ inc.status }}</span>
+                    </div>
+                    <a href="{{ url_for('main.incident_detail', incident_id=inc.id) }}" class="fw-bold text-dark text-decoration-none">{{ inc.title }}</a>
+                    <div class="small text-muted">{{ inc.address }} &bull; {{ inc.reported_at | fmt_dt }}</div>
+                  </div>
+                  <a href="{{ url_for('main.incident_detail', incident_id=inc.id) }}" class="btn btn-sm btn-outline-dark">Details</a>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center py-4 text-muted small">
+            <i class="bi bi-shield-check fs-3 d-block mb-2 text-success"></i>
+            No active incidents reported in {{ current_user.locality }} right now.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="osny-panel">
+      <div class="osny-panel-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Recent Locality Notifications</h2>
+        <a href="{{ url_for('notifications.index') }}" class="btn btn-sm btn-outline-dark">View All</a>
+      </div>
+      <div class="osny-panel-body">
+        {% if recent_alerts %}
+          <div class="list-group list-group-flush">
+            {% for n in recent_alerts %}
+              <a href="{{ url_for('notifications.detail', notification_id=n.id) }}" class="list-group-item list-group-item-action px-2 notif-priority-{{ n.severity or 'Low' }} {% if not n.is_read %}notif-item-unread{% endif %}">
+                <div class="d-flex justify-content-between">
+                  <strong class="small">{{ n.title }}</strong>
+                  <span class="small text-muted">{{ n.created_at | fmt_dt }}</span>
+                </div>
+                <div class="small text-secondary">{{ n.message }}</div>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">No notifications received yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- City-Wide Overview & Safety Reference -->
+  <div class="col-lg-5">
+    <div class="osny-panel mb-4">
+      <div class="osny-panel-header">
+        <h2 class="h6 fw-bold mb-0">City-Wide Active Advisories</h2>
+      </div>
+      <div class="osny-panel-body">
+        {% if city_active %}
+          <div class="d-flex flex-column gap-2">
+            {% for inc in city_active[:5] %}
+              <div class="border rounded p-2 px-3 bg-light small">
+                <div class="d-flex justify-content-between">
+                  <span class="fw-bold">{{ inc.locality }}</span>
+                  <span class="osny-badge {{ SEVERITY_META[inc.severity].badge_class }}">{{ inc.severity }}</span>
+                </div>
+                <a href="{{ url_for('main.incident_detail', incident_id=inc.id) }}" class="text-dark text-decoration-none">{{ inc.title }}</a>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">No active city-wide emergencies.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="osny-panel">
+      <div class="osny-panel-header">
+        <h2 class="h6 fw-bold mb-0">Preparedness &amp; Safety Protocols</h2>
+      </div>
+      <div class="osny-panel-body small">
+        <div class="mb-2"><strong>Fire / Smoke:</strong> Use stairwells only, stay low, gather 300 ft upwind.</div>
+        <div class="mb-2"><strong>Gas Leak / Hazmat:</strong> Do not operate electrical switches or open flames; evacuate upwind.</div>
+        <div><strong>Structural Hazard:</strong> Exit damaged structures if safe; never re-enter until cleared by responders.</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

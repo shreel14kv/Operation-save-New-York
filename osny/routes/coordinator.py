@@ -5,7 +5,7 @@ from __future__ import annotations
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from osny.db import get_db, utc_now_iso
-from osny.services.analytics import get_board_summary
+from osny.services.analytics import get_board_summary, get_recent_activity
 from osny.services.notification_service import retry_failed_job_deliveries, trigger_locality_alerts
 from osny.services.priority import enrich_and_rank_incidents
 from osny.services.volunteer_service import (
@@ -28,7 +28,7 @@ coordinator_bp = Blueprint("coordinator", __name__, url_prefix="/coordinator")
 
 
 @coordinator_bp.route("/board")
-@role_required("coordinator")
+@role_required("coordinator", "admin")
 def board():
     """Priority Board ranked by Smart Priority Score with KPIs, search, and multi-filters."""
     db = get_db()
@@ -93,6 +93,19 @@ def board():
         dict(r)
         for r in db.execute("SELECT * FROM teams ORDER BY status ASC, name ASC").fetchall()
     ]
+    recent_updates = get_recent_activity(limit=8)
+    recent_jobs = [
+        dict(r)
+        for r in db.execute(
+            """
+            SELECT nj.*, i.tracking_code, i.severity
+            FROM notification_jobs nj
+            JOIN incidents i ON nj.incident_id = i.id
+            ORDER BY nj.created_at DESC
+            LIMIT 4
+            """
+        ).fetchall()
+    ]
 
     return render_template(
         "coordinator/board.html",
@@ -100,6 +113,8 @@ def board():
         incidents=ranked_incidents,
         free_teams=free_teams,
         all_teams=all_teams,
+        recent_updates=recent_updates,
+        recent_jobs=recent_jobs,
         incident_types=INCIDENT_TYPES,
         severities=SEVERITIES,
         statuses=INCIDENT_STATUSES,
@@ -118,7 +133,7 @@ def board():
 
 
 @coordinator_bp.route("/incidents/<int:incident_id>/assign", methods=["POST"])
-@role_required("coordinator")
+@role_required("coordinator", "admin")
 def assign_team(incident_id: int):
     """Assign a free response team to an incident and transition it to Dispatched."""
     db = get_db()
@@ -223,7 +238,7 @@ def assign_team(incident_id: int):
 
 
 @coordinator_bp.route("/incidents/<int:incident_id>/verify", methods=["POST"])
-@role_required("coordinator")
+@role_required("coordinator", "admin")
 def verify_incident(incident_id: int):
     """Approve or reject a pending incident report; approving triggers locality alerts."""
     db = get_db()
@@ -282,7 +297,7 @@ def verify_incident(incident_id: int):
 
 
 @coordinator_bp.route("/teams")
-@role_required("coordinator")
+@role_required("coordinator", "admin")
 def teams():
     """Display response teams, Free/Busy availability, and current active assignments."""
     db = get_db()
@@ -307,7 +322,7 @@ def teams():
 
 
 @coordinator_bp.route("/teams/create", methods=["POST"])
-@role_required("coordinator")
+@role_required("coordinator", "admin")
 def create_team():
     """Add a new NYC / Fantastic Four response squad."""
     db = get_db()
@@ -347,7 +362,7 @@ def create_team():
 
 
 @coordinator_bp.route("/volunteers")
-@role_required("coordinator")
+@role_required("coordinator", "admin")
 def volunteers():
     """Volunteer Management Dashboard: review, verify, approve/reject, and assign tasks."""
     db = get_db()
@@ -363,7 +378,7 @@ def volunteers():
                i.status AS incident_status,
                u.email AS user_email
         FROM volunteer_applications va
-        JOIN incidents i ON va.incident_id = i.id
+        LEFT JOIN incidents i ON va.incident_id = i.id
         JOIN users u ON va.user_id = u.id
         WHERE 1=1
     """
@@ -425,7 +440,7 @@ def volunteers():
 
 
 @coordinator_bp.route("/volunteers/<int:application_id>/review", methods=["POST"])
-@role_required("coordinator")
+@role_required("coordinator", "admin")
 def review_volunteer(application_id: int):
     """Approve, reject, or move volunteer application to Pending Verification."""
     decision = (request.form.get("decision") or "").strip()
@@ -450,7 +465,7 @@ def review_volunteer(application_id: int):
 
 
 @coordinator_bp.route("/volunteers/<int:application_id>/assign", methods=["POST"])
-@role_required("coordinator")
+@role_required("coordinator", "admin")
 def assign_volunteer(application_id: int):
     """Assign an approved volunteer to a locality emergency task."""
     incident_id_raw = (request.form.get("incident_id") or "").strip()
@@ -480,7 +495,7 @@ def assign_volunteer(application_id: int):
 
 
 @coordinator_bp.route("/volunteers/assignments/<int:assignment_id>/complete", methods=["POST"])
-@role_required("coordinator")
+@role_required("coordinator", "admin")
 def complete_volunteer_task(assignment_id: int):
     """Coordinator marks a volunteer task completed."""
     notes = (request.form.get("completion_notes") or "Verified completed by coordinator.").strip()
@@ -497,7 +512,7 @@ def complete_volunteer_task(assignment_id: int):
 
 
 @coordinator_bp.route("/notifications")
-@role_required("coordinator")
+@role_required("coordinator", "admin")
 def notification_monitor():
     """Monitor background emergency alert jobs and SMS/Email delivery statuses."""
     db = get_db()
@@ -546,7 +561,7 @@ def notification_monitor():
 
 
 @coordinator_bp.route("/notifications/jobs/<int:job_id>/retry", methods=["POST"])
-@role_required("coordinator")
+@role_required("coordinator", "admin")
 def retry_notification_job(job_id: int):
     """Retry failed SMS/Email deliveries for a notification job."""
     requeued = retry_failed_job_deliveries(job_id)

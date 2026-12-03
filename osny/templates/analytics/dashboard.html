@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Operations Analytics - Operation: Save New York{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <span class="eyebrow">Operational Telemetry</span>
+    <h1 class="h3 fw-bold mb-1">Incident Trends &amp; Response Time Analytics</h1>
+    <p class="text-muted small mb-0">Real SQLite aggregations across {{ analytics.summary.total_incidents }} incident(s) ({{ analytics.summary.live_count }} live, {{ analytics.summary.demo_count }} demo).</p>
+  </div>
+  <a href="{{ url_for('coordinator.board') }}" class="btn btn-outline-dark btn-sm">Back to Operations Center</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="metric-tile">
+      <div class="metric-label">Avg Time to Dispatch</div>
+      <div class="metric-number">{{ analytics.summary.avg_dispatch_minutes }}<span class="fs-6 fw-normal"> min</span></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="metric-tile">
+      <div class="metric-label">Avg Time to Resolution</div>
+      <div class="metric-number text-success">{{ analytics.summary.avg_resolve_minutes }}<span class="fs-6 fw-normal"> min</span></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="metric-tile">
+      <div class="metric-label">Active vs Resolved</div>
+      <div class="metric-number">{{ analytics.summary.active_count }} / {{ analytics.summary.resolved_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="metric-tile">
+      <div class="metric-label">Alerts Sent / Failed</div>
+      <div class="metric-number">{{ analytics.summary.alert_stats.sent }} / <span class="text-danger">{{ analytics.summary.alert_stats.failed }}</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="osny-panel h-100">
+      <div class="osny-panel-header">
+        <h2 class="h6 fw-bold mb-0">Incident Reporting Trend</h2>
+      </div>
+      <div class="osny-panel-body" style="height: 290px;">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="osny-panel h-100">
+      <div class="osny-panel-header">
+        <h2 class="h6 fw-bold mb-0">Incidents by Category</h2>
+      </div>
+      <div class="osny-panel-body" style="height: 290px;">
+        <canvas id="typeChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="osny-panel h-100">
+      <div class="osny-panel-header">
+        <h2 class="h6 fw-bold mb-0">Incidents by NYC Borough</h2>
+      </div>
+      <div class="osny-panel-body" style="height: 270px;">
+        <canvas id="boroughChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="osny-panel h-100">
+      <div class="osny-panel-header">
+        <h2 class="h6 fw-bold mb-0">Lifecycle Status Breakdown</h2>
+      </div>
+      <div class="osny-panel-body" style="height: 270px;">
+        <canvas id="statusChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="osny-panel h-100">
+      <div class="osny-panel-header">
+        <h2 class="h6 fw-bold mb-0">Avg Dispatch &amp; Resolution by Severity</h2>
+      </div>
+      <div class="osny-panel-body" style="height: 270px;">
+        <canvas id="responseTimeChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="analyticsDataJson" type="application/json">{{ analytics | tojson }}</script>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

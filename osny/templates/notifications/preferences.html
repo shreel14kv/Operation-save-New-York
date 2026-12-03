@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Notification Preferences - Operation: Save New York{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="osny-panel">
+      <div class="osny-panel-header d-flex justify-content-between align-items-center">
+        <div>
+          <span class="eyebrow">Alert Routing &amp; Legal Consent</span>
+          <h1 class="h5 fw-bold mb-0">Locality &amp; Channel Preferences</h1>
+        </div>
+        <a href="{{ url_for('notifications.index') }}" class="btn btn-outline-dark btn-sm">Notification History</a>
+      </div>
+      <div class="osny-panel-body">
+        <form method="post" action="{{ url_for('notifications.preferences') }}" data-locality-group data-submit-loading>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Saved NYC Borough *</label>
+              <select class="form-select" name="borough" data-borough-select required>
+                {% for b in boroughs %}
+                  <option value="{{ b }}" {% if current_user.borough == b %}selected{% endif %}>{{ b }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Affected Locality Subscription *</label>
+              <select class="form-select" name="locality" data-locality-select required>
+                {% set ns = namespace(found=false) %}
+                {% for loc in localities %}
+                  {% if current_user.locality == loc.name %}{% set ns.found = true %}{% endif %}
+                  <option value="{{ loc.name }}" data-borough="{{ loc.borough }}" {% if current_user.locality == loc.name %}selected{% endif %}>
+                    {{ loc.name }} ({{ loc.borough }})
+                  </option>
+                {% endfor %}
+                <option value="__custom__" {% if not ns.found %}selected{% endif %}>Other / Custom Locality...</option>
+              </select>
+              <div class="mt-2 {% if ns.found %}d-none{% endif %}" data-custom-locality-wrap>
+                <input type="text" class="form-control" name="custom_locality" data-custom-locality-input value="{{ '' if ns.found else current_user.locality }}" />
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">Registered Mobile Number (SMS)</label>
+              <input type="tel" class="form-control font-mono" name="mobile_number" value="{{ current_user.mobile_number or '' }}" placeholder="+12125550199" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Minimum Severity for Non-Critical Alerts</label>
+              <select class="form-select" name="min_severity">
+                {% for s in severities %}
+                  <option value="{{ s }}" {% if prefs.min_severity == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-12 mt-3">
+              <div class="border rounded p-3 bg-light">
+                <div class="fw-bold small mb-2">Delivery Channels</div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" name="in_app_enabled" id="inAppChk" {% if prefs.in_app_enabled %}checked{% endif %} />
+                  <label class="form-check-label small" for="inAppChk">
+                    <strong>Website Dashboard Notifications:</strong> Show immediate alerts in the notification bell and feed.
+                  </label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" name="email_enabled" id="emailChk" {% if prefs.email_enabled %}checked{% endif %} />
+                  <label class="form-check-label small" for="emailChk">
+                    <strong>Email Alerts:</strong> Send formatted incident notices and safety guidance to <code>{{ current_user.email }}</code>.
+                  </label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" name="sms_enabled" id="smsChk" {% if prefs.sms_enabled %}checked{% endif %} />
+                  <label class="form-check-label small" for="smsChk">
+                    <strong>SMS Text Alerts:</strong> Send urgent mobile alerts for incidents in {{ current_user.locality }}.
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <div class="border border-warning rounded p-3 bg-white">
+                <div class="eyebrow text-warning mb-1">Consent &amp; Critical Life-Safety Compliance</div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" name="sms_consent_confirmed" id="smsConsentPref" {% if prefs.sms_consent_confirmed %}checked{% endif %} />
+                  <label class="form-check-label small" for="smsConsentPref">
+                    <strong>Explicit SMS Messaging Consent:</strong> I authorize OSNY to dispatch automated emergency SMS messages to my mobile number. Unchecking this immediately blocks outbound SMS deliveries to comply with messaging consent rules.
+                  </label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="critical_override_ack" id="critOverrideChk" {% if prefs.critical_override_ack %}checked{% endif %} />
+                  <label class="form-check-label small" for="critOverrideChk">
+                    <strong>Critical Emergency Email Override:</strong> Allow life-safety alerts classified as <em>Critical</em> to bypass non-critical email severity filters (Critical website notifications always remain active while enrolled in a locality).
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 d-flex justify-content-end">
+              <button type="submit" class="btn btn-navy px-4" data-loading-text="Saving Preferences...">Save Preferences</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

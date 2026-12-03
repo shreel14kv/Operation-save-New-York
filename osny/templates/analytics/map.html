@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}NYC Operations Map - Operation: Save New York{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+  <div>
+    <span class="eyebrow">Spatial Command View</span>
+    <h1 class="h3 fw-bold mb-1">Interactive NYC Emergency &amp; Squad Map</h1>
+    <p class="text-muted small mb-0">Category-distinct markers colored by severity, showing affected localities, squad bases, and volunteer counts.</p>
+  </div>
+  <span id="mapIncidentCount" class="font-mono small text-muted">Loading...</span>
+</div>
+
+<!-- Map Filter Bar -->
+<div class="osny-panel p-3 mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label">Lifecycle Status</label>
+      <select id="mapFilterStatus" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        {% for st in statuses %}
+          <option value="{{ st }}">{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Severity</label>
+      <select id="mapFilterSeverity" class="form-select form-select-sm">
+        <option value="">All Severities</option>
+        {% for s in severities %}
+          <option value="{{ s }}">{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Emergency Category</label>
+      <select id="mapFilterType" class="form-select form-select-sm">
+        <option value="">All Categories</option>
+        {% for t in incident_types %}
+          <option value="{{ t }}">{{ t }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <div class="form-check pt-2">
+        <input class="form-check-input" type="checkbox" id="mapToggleTeams" checked />
+        <label class="form-check-label small fw-semibold" for="mapToggleTeams">Show Response Squad Bases</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="osny-panel p-2">
+      <div class="map-wrapper">
+        <div data-map-skeleton class="map-skeleton-overlay">
+          <div class="spinner-border spinner-border-sm text-dark mb-1" role="status"></div>
+          <span class="small text-muted">Loading OpenStreetMap NYC layer...</span>
+        </div>
+        <div id="nycLiveMap" class="osny-map-full" data-api-endpoint="/api/incidents/map"></div>
+        <div data-map-tile-warning class="alert alert-warning small py-1 px-2 mt-2 mb-0 d-none">
+          Map tiles unreachable in offline mode; plotted markers remain clickable.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4 d-flex flex-column gap-3">
+    <div class="osny-panel">
+      <div class="osny-panel-header">
+        <h2 class="h6 fw-bold mb-0">Selected Incident Details</h2>
+      </div>
+      <div class="osny-panel-body" id="fullMapSelectedDetail">
+        <p class="small text-muted mb-0">Click any category pin on the map to inspect locality, severity, assigned squad, and volunteer coverage.</p>
+      </div>
+    </div>
+
+    <div class="osny-panel">
+      <div class="osny-panel-header">
+        <h2 class="h6 fw-bold mb-0">Marker &amp; Severity Key</h2>
+      </div>
+      <div class="osny-panel-body small d-flex flex-column gap-2">
+        <div><span class="osny-badge badge-critical me-2">Critical</span> Immediate life-safety priority</div>
+        <div><span class="osny-badge badge-high me-2">High</span> Urgent dispatch required</div>
+        <div><span class="osny-badge badge-medium me-2">Medium</span> Active monitoring &amp; support</div>
+        <div><span class="osny-badge badge-low me-2">Low</span> Low-impact incident</div>
+        <div><span class="osny-badge status-resolved me-2">Resolved</span> Incident stabilized / closed</div>
+        <hr class="my-1" />
+        <div class="text-muted">
+          Icons distinguish Fire (<i class="bi bi-fire"></i>), Explosion (<i class="bi bi-exclamation-diamond-fill"></i>), Structural (<i class="bi bi-building-exclamation"></i>), Hazmat (<i class="bi bi-droplet-half"></i>), Utility (<i class="bi bi-lightning-charge-fill"></i>), Medical (<i class="bi bi-heart-pulse-fill"></i>), and Squad Bases (<i class="bi bi-shield-fill"></i>).
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}

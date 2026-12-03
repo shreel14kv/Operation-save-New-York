@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+{% block title %}Volunteer Hub - Operation: Save New York{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <span class="eyebrow">Community Relief &amp; Tasks</span>
+    <h1 class="h3 fw-bold mb-1">Volunteer Dashboard</h1>
+    <p class="text-muted small mb-0">Track your application verification status, assigned locality tasks, instructions, availability, and history.</p>
+  </div>
+  {% if current_user.role in ('reporter', 'citizen') %}
+    <a href="{{ url_for('reporter.report_incident') }}" class="btn btn-danger btn-sm">
+      <i class="bi bi-exclamation-triangle-fill me-1"></i>Report an Emergency
+    </a>
+  {% endif %}
+</div>
+
+<!-- Authentic Community Volunteer Relief Highlights -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="osny-panel overflow-hidden h-100">
+      <img src="{{ url_for('static', filename='img/photos/volunteer-supplies.jpg') }}" data-fallback-src="{{ url_for('static', filename='img/fallbacks/fallback-volunteer.svg') }}" alt="Volunteers distributing food and water supplies to disaster-affected residents" loading="lazy" class="osny-card-media" />
+      <div class="p-2 px-3 small">
+        <strong>Supply &amp; Shelter Logistics</strong>
+        <div class="text-muted">Delivering water, emergency kits, and shelter check-in support.</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="osny-panel overflow-hidden h-100">
+      <img src="{{ url_for('static', filename='img/photos/volunteer-medical.jpg') }}" data-fallback-src="{{ url_for('static', filename='img/fallbacks/fallback-volunteer.svg') }}" alt="Paramedics and medical response personnel assisting patients safely" loading="lazy" class="osny-card-media" />
+      <div class="p-2 px-3 small">
+        <strong>Medical &amp; First-Aid Assistance</strong>
+        <div class="text-muted">Trained first-aid and CPR volunteers supporting safe staging zones.</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="osny-panel overflow-hidden h-100">
+      <img src="{{ url_for('static', filename='img/photos/volunteer-teamwork.jpg') }}" data-fallback-src="{{ url_for('static', filename='img/fallbacks/fallback-volunteer.svg') }}" alt="Community volunteers working alongside coordinators to assist local residents" loading="lazy" class="osny-card-media" />
+      <div class="p-2 px-3 small">
+        <strong>Community Rescue &amp; Outreach</strong>
+        <div class="text-muted">Verified volunteers follow coordinator safety instructions at all times.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left Column: Active Tasks, Applications, History -->
+  <div class="col-lg-8 d-flex flex-column gap-4">
+    <!-- Active Assigned Emergency Tasks -->
+    <div class="osny-panel">
+      <div class="osny-panel-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Assigned Emergency Tasks ({{ active_assignments | length }})</h2>
+        <span class="osny-badge status-dispatched">Field Coordination</span>
+      </div>
+      <div class="osny-panel-body">
+        {% if active_assignments %}
+          <div class="d-flex flex-column gap-3">
+            {% for task in active_assignments %}
+              <div class="border rounded p-3 bg-light">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                  <div>
+                    <span class="font-mono small fw-bold">{{ task.incident_code }}</span>
+                    <span class="osny-badge {{ SEVERITY_META[task.incident_severity].badge_class }} ms-1">{{ task.incident_severity }}</span>
+                    <h3 class="h6 fw-bold mt-1 mb-0">{{ task.task_title }}</h3>
+                  </div>
+                  <span class="osny-badge {{ 'status-progress' if task.status == 'In Progress' else 'status-dispatched' }}">{{ task.status }}</span>
+                </div>
+                <div class="small mb-2">
+                  <div><strong>Staging Location:</strong> {{ task.task_location }} ({{ task.locality }})</div>
+                  <div><strong>Coordinator Instructions:</strong> {{ task.task_instructions }}</div>
+                </div>
+                <form method="post" action="{{ url_for('volunteer.update_assignment', assignment_id=task.id) }}" class="d-flex flex-wrap gap-2 align-items-center" data-submit-loading>
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <input type="text" class="form-control form-control-sm flex-grow-1" name="completion_notes" placeholder="Optional field progress or completion note..." />
+                  {% if task.status == 'Assigned' %}
+                    <button type="submit" name="new_status" value="In Progress" class="btn btn-sm btn-warning fw-semibold">Start Task</button>
+                  {% endif %}
+                  <button type="submit" name="new_status" value="Completed" class="btn btn-sm btn-success fw-semibold">Mark Completed</button>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center py-4 text-muted small">
+            <i class="bi bi-clipboard2-check fs-3 d-block mb-2"></i>
+            No active volunteer tasks assigned yet. Once a coordinator approves and assigns you, tasks and staging instructions will appear here.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Volunteer Application Statuses -->
+    <div class="osny-panel">
+      <div class="osny-panel-header">
+        <h2 class="h6 fw-bold mb-0">My Volunteer Applications ({{ applications | length }})</h2>
+      </div>
+      {% if applications %}
+        <div class="table-responsive">
+          <table class="table table-hover osny-table small mb-0">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Linked Emergency / Locality</th>
+                <th>Preferred Role &amp; Skills</th>
+                <th>Status</th>
+                <th>Updated</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for app in applications %}
+                <tr>
+                  <td class="font-mono fw-bold">{{ app.application_code }}</td>
+                  <td>
+                    {% if app.incident_code %}
+                      <a href="{{ url_for('main.incident_detail', incident_id=app.incident_id) }}" class="fw-semibold text-dark text-decoration-none">{{ app.incident_code }} — {{ app.incident_title }}</a>
+                    {% else %}
+                      <span class="fw-semibold">General Locality Preparedness</span>
+                    {% endif %}
+                    <div class="text-muted">{{ app.locality }}, {{ app.borough }}</div>
+                  </td>
+                  <td>
+                    <div class="fw-semibold">{{ app.preferred_role }}</div>
+                    <div class="text-muted">{{ app.skills }}</div>
+                  </td>
+                  <td>
+                    <span class="osny-badge {% if app.status == 'Approved' %}status-dispatched{% elif app.status == 'Assigned' %}badge-medium{% elif app.status == 'Completed' %}status-resolved{% elif app.status == 'Rejected' %}badge-critical{% else %}badge-high{% endif %}">
+                      {{ app.status }}
+                    </span>
+                    {% if app.review_notes %}
+                      <div class="text-muted mt-1" style="font-size: 0.74rem;">{{ app.review_notes }}</div>
+                    {% endif %}
+                  </td>
+                  <td class="font-mono">{{ app.updated_at | fmt_dt }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="osny-panel-body text-muted small">
+          You have not submitted a volunteer application yet. Use the form on the right or opt in while submitting an emergency report.
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Volunteer History -->
+    <div class="osny-panel">
+      <div class="osny-panel-header">
+        <h2 class="h6 fw-bold mb-0">Volunteer Task History ({{ history_assignments | length }})</h2>
+      </div>
+      {% if history_assignments %}
+        <div class="table-responsive">
+          <table class="table table-hover osny-table small mb-0">
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th>Incident</th>
+                <th>Locality</th>
+                <th>Status</th>
+                <th>Completed At</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for h in history_assignments %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ h.task_title }}</div>
+                    <div class="text-muted">{{ h.completion_notes or h.task_location }}</div>
+                  </td>
+                  <td class="font-mono">{{ h.incident_code }}</td>
+                  <td>{{ h.locality }}</td>
+                  <td><span class="osny-badge status-resolved">{{ h.status }}</span></td>
+                  <td class="font-mono">{{ (h.completed_at or h.updated_at) | fmt_dt }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="osny-panel-body text-muted small">Completed volunteer deployments will appear in your service history here.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right Column: Update Availability & Standalone Volunteer Application -->
+  <div class="col-lg-4 d-flex flex-column gap-4">
+    <div class="osny-panel">
+      <div class="osny-panel-header">
+        <span class="eyebrow">Live Readiness</span>
+        <h2 class="h6 fw-bold mb-0">Update Availability</h2>
+      </div>
+      <div class="osny-panel-body">
+        <form method="post" action="{{ url_for('volunteer.update_availability') }}" data-submit-loading>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="mb-3">
+            <label class="form-label">Current Availability Status</label>
+            <select class="form-select form-select-sm" name="availability_status" required>
+              {% for opt in availability_options %}
+                <option value="{{ opt }}" {% if current_availability == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Available Time Window</label>
+            <input type="text" class="form-control form-control-sm" name="available_time" value="{{ current_available_time }}" placeholder="e.g., Weekdays 18:00-22:00, Weekends" />
+          </div>
+          <button type="submit" class="btn btn-navy btn-sm w-100" data-loading-text="Updating...">Save Availability</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="osny-panel">
+      <div class="osny-panel-header">
+        <span class="eyebrow">Volunteer Intake</span>
+        <h2 class="h6 fw-bold mb-0">Apply as Locality Volunteer</h2>
+      </div>
+      <div class="osny-panel-body">
+        <form method="post" action="{{ url_for('volunteer.apply') }}" data-locality-group data-submit-loading>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="mb-2">
+            <label class="form-label">Full Name *</label>
+            <input type="text" class="form-control form-control-sm" name="full_name" value="{{ current_user.full_name }}" required />
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Mobile Number *</label>
+            <input type="tel" class="form-control form-control-sm" name="mobile_number" value="{{ current_user.mobile_number or '' }}" placeholder="+12125550199" required />
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label">Borough *</label>
+              <select class="form-select form-select-sm" name="borough" data-borough-select required>
+                {% for b in boroughs %}
+                  <option value="{{ b }}" {% if current_user.borough == b %}selected{% endif %}>{{ b }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Locality *</label>
+              <select class="form-select form-select-sm" name="locality" data-locality-select required>
+                {% for loc in localities %}
+                  <option value="{{ loc.name }}" data-borough="{{ loc.borough }}" {% if current_user.locality == loc.name %}selected{% endif %}>{{ loc.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Linked Active Emergency (Optional)</label>
+            <select class="form-select form-select-sm" name="incident_id">
+              <option value="">General Locality Support</option>
+              {% for inc in active_incidents %}
+                <option value="{{ inc.id }}">{{ inc.tracking_code }} — {{ inc.locality }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Available Time *</label>
+            <input type="text" class="form-control form-control-sm" name="available_time" placeholder="e.g., Immediate / 4 Hours" required />
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Preferred Role *</label>
+            <select class="form-select form-select-sm" name="preferred_role" required>
+              <option value="">Choose role...</option>
+              {% for vr in volunteer_roles %}
+                <option value="{{ vr }}">{{ vr }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Relevant Skills *</label>
+            <div class="d-flex flex-column gap-1 mb-1">
+              {% for sk in volunteer_skills[:5] %}
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="skills" value="{{ sk }}" id="vol_sk_{{ loop.index }}" />
+                  <label class="form-check-label small" for="vol_sk_{{ loop.index }}">{{ sk }}</label>
+                </div>
+              {% endfor %}
+            </div>
+            <input type="text" class="form-control form-control-sm" name="skills_extra" placeholder="Other skills..." />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Assistance Offered *</label>
+            <textarea class="form-control form-control-sm" name="assistance_type" rows="2" placeholder="Describe how you can help..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-navy btn-sm w-100" data-loading-text="Submitting Application...">Submit Volunteer Application</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

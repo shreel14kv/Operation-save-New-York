@@ -24,7 +24,7 @@ def live_map():
 
 
 @analytics_bp.route("/analytics")
-@role_required("coordinator")
+@role_required("coordinator", "admin")
 def dashboard():
     """Coordinator Analytics Dashboard powered by Chart.js."""
     data = get_chart_analytics()

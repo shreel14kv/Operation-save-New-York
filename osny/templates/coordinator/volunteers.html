@@ -4,44 +4,45 @@
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
+    <span class="eyebrow">Community Mobilization</span>
     <h1 class="h3 fw-bold mb-1">Coordinator Volunteer Management</h1>
-    <p class="text-muted mb-0">Verify reporter volunteer applications, approve qualified helpers, and assign locality relief tasks.</p>
+    <p class="text-muted small mb-0">Verify applicants, approve qualified community helpers, and assign locality emergency relief tasks.</p>
   </div>
-  <a href="{{ url_for('coordinator.board') }}" class="btn btn-outline-dark btn-sm">Back to Priority Board</a>
+  <a href="{{ url_for('coordinator.board') }}" class="btn btn-outline-dark btn-sm">Back to Operations Center</a>
 </div>
 
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-3">
-    <div class="kpi-card">
-      <div class="text-muted small fw-semibold">Pending Review</div>
-      <div class="kpi-value text-warning">{{ counts.pending }}</div>
+    <div class="metric-tile">
+      <div class="metric-label">Pending Review</div>
+      <div class="metric-number text-warning">{{ counts.pending }}</div>
     </div>
   </div>
   <div class="col-6 col-md-3">
-    <div class="kpi-card">
-      <div class="text-muted small fw-semibold">Approved Volunteers</div>
-      <div class="kpi-value text-primary">{{ counts.approved }}</div>
+    <div class="metric-tile">
+      <div class="metric-label">Approved Ready</div>
+      <div class="metric-number text-primary">{{ counts.approved }}</div>
     </div>
   </div>
   <div class="col-6 col-md-3">
-    <div class="kpi-card">
-      <div class="text-muted small fw-semibold">Assigned to Tasks</div>
-      <div class="kpi-value text-info">{{ counts.assigned }}</div>
+    <div class="metric-tile">
+      <div class="metric-label">Assigned to Tasks</div>
+      <div class="metric-number">{{ counts.assigned }}</div>
     </div>
   </div>
   <div class="col-6 col-md-3">
-    <div class="kpi-card">
-      <div class="text-muted small fw-semibold">Completed</div>
-      <div class="kpi-value text-success">{{ counts.completed }}</div>
+    <div class="metric-tile">
+      <div class="metric-label">Completed</div>
+      <div class="metric-number text-success">{{ counts.completed }}</div>
     </div>
   </div>
 </div>
 
 <!-- Filter Bar -->
-<div class="osny-card p-3 mb-4">
+<div class="osny-panel p-3 mb-4">
   <form method="get" class="row g-2 align-items-end">
     <div class="col-md-4">
-      <label class="form-label small fw-semibold">Application Status</label>
+      <label class="form-label">Application Status</label>
       <select name="status" class="form-select form-select-sm">
         <option value="">All Statuses</option>
         {% for st in volunteer_statuses %}
@@ -50,7 +51,7 @@
       </select>
     </div>
     <div class="col-md-5">
-      <label class="form-label small fw-semibold">Locality</label>
+      <label class="form-label">Locality</label>
       <select name="locality" class="form-select form-select-sm">
         <option value="">All NYC Localities</option>
         {% for loc in localities %}
@@ -59,97 +60,110 @@
       </select>
     </div>
     <div class="col-md-3 d-flex gap-2">
-      <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filter</button>
+      <button type="submit" class="btn btn-navy btn-sm flex-grow-1">Filter</button>
       <a href="{{ url_for('coordinator.volunteers') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
     </div>
   </form>
 </div>
 
-<!-- Applications Table -->
-<div class="osny-card p-3 p-md-4 mb-4">
-  <h2 class="h5 fw-bold mb-3">Volunteer Applications</h2>
-  {% if applications %}
-    <div class="d-flex flex-column gap-3">
-      {% for app in applications %}
-        <div class="border rounded-3 p-3 bg-light">
-          <div class="row g-3 align-items-center">
-            <div class="col-lg-7">
-              <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                <span class="fw-bold small">{{ app.application_code }}</span>
-                <span class="badge {% if app.status == 'Approved' %}bg-primary{% elif app.status == 'Assigned' %}bg-info text-dark{% elif app.status == 'Completed' %}bg-success{% elif app.status == 'Rejected' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
-                  {{ app.status }}
-                </span>
-                <span class="badge bg-light text-dark border">{{ app.availability_status }}</span>
+<!-- Applications -->
+<div class="osny-panel mb-4">
+  <div class="osny-panel-header d-flex justify-content-between align-items-center">
+    <h2 class="h6 fw-bold mb-0">Volunteer Applications</h2>
+    <span class="small text-muted"><i class="bi bi-shield-lock me-1"></i>Contact details visible strictly to authorized coordinators</span>
+  </div>
+  <div class="osny-panel-body">
+    {% if applications %}
+      <div class="d-flex flex-column gap-3">
+        {% for app in applications %}
+          <div class="border rounded p-3 bg-light">
+            <div class="row g-3 align-items-center">
+              <div class="col-lg-7">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <span class="font-mono fw-bold small">{{ app.application_code }}</span>
+                  <span class="osny-badge {% if app.status == 'Approved' %}status-dispatched{% elif app.status == 'Assigned' %}badge-medium{% elif app.status == 'Completed' %}status-resolved{% elif app.status == 'Rejected' %}badge-critical{% else %}badge-high{% endif %}">
+                    {{ app.status }}
+                  </span>
+                  <span class="osny-badge badge-low">{{ app.availability_status }}</span>
+                </div>
+                <h3 class="h6 fw-bold mb-1">{{ app.full_name }} &mdash; <span class="text-primary">{{ app.preferred_role }}</span></h3>
+                <div class="small text-secondary mb-1">
+                  <strong>Linked Emergency:</strong>
+                  {% if app.incident_code %}
+                    {{ app.incident_code }} ({{ app.incident_title }})
+                  {% else %}
+                    General Locality Preparedness &amp; Relief
+                  {% endif %}
+                  &bull; {{ app.locality }} ({{ app.borough }})
+                </div>
+                <div class="small text-secondary mb-1">
+                  <strong>Skills:</strong> {{ app.skills }} &bull; <strong>Available:</strong> {{ app.available_time }}
+                </div>
+                <div class="small text-secondary mb-1">
+                  <strong>Assistance:</strong> {{ app.assistance_type }}
+                </div>
+                <div class="small text-muted">
+                  <i class="bi bi-telephone me-1"></i>Authorized Contact: <strong class="font-mono">{{ app.mobile_number }}</strong> &bull; {{ app.user_email }}
+                </div>
               </div>
-              <h3 class="h6 fw-bold mb-1">{{ app.full_name }} &mdash; <span class="text-primary">{{ app.preferred_role }}</span></h3>
-              <div class="small text-secondary mb-1">
-                <strong>Linked Emergency:</strong> {{ app.incident_code }} ({{ app.incident_title }}) &bull; {{ app.locality }} ({{ app.borough }})
-              </div>
-              <div class="small text-secondary mb-1">
-                <strong>Skills:</strong> {{ app.skills }} &bull; <strong>Window:</strong> {{ app.available_time }}
-              </div>
-              <div class="small text-secondary mb-1">
-                <strong>Assistance:</strong> {{ app.assistance_type }}
-              </div>
-              <div class="small text-muted">
-                <i class="bi bi-telephone-fill me-1"></i>Authorized Contact: <strong>{{ app.mobile_number }}</strong> &bull; {{ app.user_email }}
-              </div>
-            </div>
 
-            <div class="col-lg-5">
-              <div class="d-flex flex-wrap justify-content-lg-end gap-2">
-                {% if app.status in ('Application Received', 'Pending Verification') %}
-                  <form method="post" action="{{ url_for('coordinator.review_volunteer', application_id=app.id) }}" class="d-inline">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                    <input type="hidden" name="decision" value="Pending Verification" />
-                    <button type="submit" class="btn btn-sm btn-outline-warning text-dark">Mark Pending Verification</button>
-                  </form>
-                  <form method="post" action="{{ url_for('coordinator.review_volunteer', application_id=app.id) }}" class="d-inline">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                    <input type="hidden" name="decision" value="Approved" />
-                    <input type="hidden" name="review_notes" value="Verified and approved for locality relief support." />
-                    <button type="submit" class="btn btn-sm btn-success fw-semibold">Approve</button>
-                  </form>
-                  <form method="post" action="{{ url_for('coordinator.review_volunteer', application_id=app.id) }}" class="d-inline">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                    <input type="hidden" name="decision" value="Rejected" />
-                    <input type="hidden" name="review_notes" value="Not selected for this deployment." />
-                    <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
-                  </form>
-                {% endif %}
+              <div class="col-lg-5">
+                <div class="d-flex flex-wrap justify-content-lg-end gap-2">
+                  {% if app.status in ('Application Received', 'Pending Verification') %}
+                    <form method="post" action="{{ url_for('coordinator.review_volunteer', application_id=app.id) }}" class="d-inline">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <input type="hidden" name="decision" value="Pending Verification" />
+                      <button type="submit" class="btn btn-sm btn-outline-dark">Mark Pending</button>
+                    </form>
+                    <form method="post" action="{{ url_for('coordinator.review_volunteer', application_id=app.id) }}" class="d-inline" data-submit-loading>
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <input type="hidden" name="decision" value="Approved" />
+                      <input type="hidden" name="review_notes" value="Verified and approved for locality relief support." />
+                      <button type="submit" class="btn btn-sm btn-success" data-loading-text="Approving...">Approve</button>
+                    </form>
+                    <form method="post" action="{{ url_for('coordinator.review_volunteer', application_id=app.id) }}" class="d-inline" data-confirm="Reject volunteer application {{ app.application_code }}?">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <input type="hidden" name="decision" value="Rejected" />
+                      <input type="hidden" name="review_notes" value="Not selected for this deployment." />
+                      <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                    </form>
+                  {% endif %}
 
-                {% if app.status in ('Approved', 'Assigned') %}
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-primary fw-semibold"
-                    data-bs-toggle="modal"
-                    data-bs-target="#assignVolunteerModal"
-                    data-app-id="{{ app.id }}"
-                    data-vol-name="{{ app.full_name }}"
-                    data-locality="{{ app.locality }}"
-                    data-incident-id="{{ app.incident_id }}"
-                  >
-                    <i class="bi bi-pin-angle me-1"></i>Assign Task
-                  </button>
-                {% endif %}
+                  {% if app.status in ('Approved', 'Assigned') %}
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-navy"
+                      data-bs-toggle="modal"
+                      data-bs-target="#assignVolunteerModal"
+                      data-app-id="{{ app.id }}"
+                      data-vol-name="{{ app.full_name }}"
+                      data-locality="{{ app.locality }}"
+                      data-incident-id="{{ app.incident_id or '' }}"
+                    >
+                      <i class="bi bi-pin-angle me-1"></i>Assign Task
+                    </button>
+                  {% endif %}
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      {% endfor %}
-    </div>
-  {% else %}
-    <p class="text-muted mb-0">No volunteer applications match the current filters.</p>
-  {% endif %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-muted small mb-0">No volunteer applications match the current filters.</p>
+    {% endif %}
+  </div>
 </div>
 
 <!-- Assigned Tasks Table -->
-<div class="osny-card p-3 p-md-4">
-  <h2 class="h5 fw-bold mb-3">Assigned Volunteer Tasks</h2>
+<div class="osny-panel">
+  <div class="osny-panel-header">
+    <h2 class="h6 fw-bold mb-0">Assigned Volunteer Tasks</h2>
+  </div>
   {% if assignments %}
     <div class="table-responsive">
-      <table class="table table-hover align-middle small mb-0">
-        <thead class="table-light">
+      <table class="table table-hover osny-table small mb-0">
+        <thead>
           <tr>
             <th>Volunteer</th>
             <th>Task &amp; Instructions</th>
@@ -163,24 +177,24 @@
             <tr>
               <td>
                 <div class="fw-bold">{{ task.volunteer_name }}</div>
-                <div class="text-muted">{{ task.application_code }} &bull; {{ task.volunteer_mobile }}</div>
+                <div class="text-muted font-mono">{{ task.application_code }} &bull; {{ task.volunteer_mobile }}</div>
               </td>
               <td>
                 <div class="fw-semibold">{{ task.task_title }}</div>
                 <div class="text-muted">{{ task.task_instructions }}</div>
               </td>
               <td>
-                <div>{{ task.incident_code }} &bull; {{ task.locality }}</div>
+                <div><span class="font-mono">{{ task.incident_code }}</span> &bull; {{ task.locality }}</div>
                 <div class="text-muted">{{ task.task_location }}</div>
               </td>
               <td>
-                <span class="badge {% if task.status == 'Completed' %}bg-success{% elif task.status == 'In Progress' %}bg-warning text-dark{% else %}bg-primary{% endif %}">
+                <span class="osny-badge {% if task.status == 'Completed' %}status-resolved{% elif task.status == 'In Progress' %}status-progress{% else %}status-dispatched{% endif %}">
                   {{ task.status }}
                 </span>
               </td>
               <td class="text-end">
                 {% if task.status != 'Completed' %}
-                  <form method="post" action="{{ url_for('coordinator.complete_volunteer_task', assignment_id=task.id) }}">
+                  <form method="post" action="{{ url_for('coordinator.complete_volunteer_task', assignment_id=task.id) }}" data-confirm="Mark this volunteer assignment as Completed?">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
                     <button type="submit" class="btn btn-sm btn-outline-success">Mark Completed</button>
                   </form>
@@ -194,7 +208,7 @@
       </table>
     </div>
   {% else %}
-    <p class="text-muted mb-0">No volunteer tasks assigned yet.</p>
+    <div class="osny-panel-body text-muted small">No volunteer tasks assigned yet.</div>
   {% endif %}
 </div>
 
@@ -202,16 +216,16 @@
 <div class="modal fade" id="assignVolunteerModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog">
     <div class="modal-content">
-      <form method="post" action="">
+      <form method="post" action="" data-submit-loading>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
         <div class="modal-header bg-dark text-white">
-          <h5 class="modal-title"><i class="bi bi-person-check me-2"></i>Assign Volunteer Task</h5>
+          <h5 class="modal-title fs-6 fw-bold"><i class="bi bi-person-check me-2"></i>Assign Volunteer Task</h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
           <div class="alert alert-light border small fw-bold mb-3" data-modal-vol-name>Volunteer</div>
           <div class="mb-3">
-            <label class="form-label fw-semibold">Target Incident *</label>
+            <label class="form-label">Target Incident *</label>
             <select class="form-select" name="incident_id" required>
               {% for inc in active_incidents %}
                 <option value="{{ inc.id }}">{{ inc.tracking_code }} — {{ inc.title }} ({{ inc.locality }})</option>
@@ -219,21 +233,21 @@
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label fw-semibold">Task Title *</label>
+            <label class="form-label">Task Title *</label>
             <input type="text" class="form-control" name="task_title" placeholder="e.g., Relief Supply & Perimeter Support" required />
           </div>
           <div class="mb-3">
-            <label class="form-label fw-semibold">Task Staging Location *</label>
+            <label class="form-label">Task Staging Location *</label>
             <input type="text" class="form-control" name="task_location" placeholder="Exact street intersection or shelter point" required />
           </div>
           <div class="mb-2">
-            <label class="form-label fw-semibold">Safety &amp; Field Instructions *</label>
-            <textarea class="form-control" name="task_instructions" rows="3" placeholder="Report to staging coordinator outside safety cordon..." required></textarea>
+            <label class="form-label">Safety &amp; Field Instructions *</label>
+            <textarea class="form-control" name="task_instructions" rows="3" placeholder="Report to staging coordinator outside safety perimeter..." required></textarea>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-primary fw-semibold">Assign Task</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-navy" data-loading-text="Assigning...">Assign Task</button>
         </div>
       </form>
     </div>

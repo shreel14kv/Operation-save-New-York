@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!data.recent || data.recent.length === 0) {
         const empty = document.createElement("div");
         empty.className = "px-3 py-3 text-muted small text-center";
-        empty.textContent = "No alerts in your notification feed yet.";
+        empty.textContent = "No alerts in your notification feed.";
         notifList.appendChild(empty);
         return;
       }
@@ -27,7 +27,8 @@ document.addEventListener("DOMContentLoaded", () => {
       data.recent.forEach((item) => {
         const link = document.createElement("a");
         link.href = `/notifications/${item.id}`;
-        link.className = `dropdown-item py-2 px-3 border-bottom text-wrap ${
+        const sevCls = item.severity ? `notif-priority-${item.severity}` : "";
+        link.className = `dropdown-item py-2 px-3 border-bottom text-wrap ${sevCls} ${
           item.is_read ? "" : "notif-item-unread"
         }`;
 
@@ -39,14 +40,17 @@ document.addEventListener("DOMContentLoaded", () => {
         titleSpan.textContent = item.title;
 
         const sevSpan = document.createElement("span");
-        sevSpan.className = `badge rounded-pill ${
+        const badgeStyle =
           item.severity === "Critical"
-            ? "bg-danger"
+            ? "badge-critical"
             : item.severity === "High"
-            ? "bg-warning text-dark"
-            : "bg-primary"
-        }`;
-        sevSpan.textContent = item.severity || "Alert";
+            ? "badge-high"
+            : item.notification_type === "volunteer_update"
+            ? "status-dispatched"
+            : "badge-low";
+        sevSpan.className = `osny-badge ${badgeStyle}`;
+        sevSpan.textContent =
+          item.notification_type === "volunteer_update" ? "Volunteer" : (item.severity || "Update");
 
         topRow.appendChild(titleSpan);
         topRow.appendChild(sevSpan);
@@ -60,7 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
         notifList.appendChild(link);
       });
     } catch (_err) {
-      // Silently ignore transient poll failure
+      // Ignore transient background poll errors
     }
   };
 

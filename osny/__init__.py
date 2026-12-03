@@ -12,8 +12,9 @@ from config import Config
 from osny.db import close_db, get_db, init_db
 from osny.routes import register_blueprints
 from osny.services.notification_queue import NotificationQueueManager
+from osny.services.resq_ai import resolve_ai_provider
 from osny.utils.auth_guards import get_csrf_token, load_current_user, mask_phone_number, validate_csrf
-from osny.utils.constants import SEVERITY_META, STATUS_META
+from osny.utils.constants import CATEGORY_MEDIA, SEVERITY_META, STATUS_META
 
 
 def _format_dt_filter(value: str | None) -> str:
@@ -74,6 +75,13 @@ def create_app(config_object: Any = Config) -> Flask:
             "recent_notifications": recent_notifications,
             "SEVERITY_META": SEVERITY_META,
             "STATUS_META": STATUS_META,
+            "CATEGORY_MEDIA": CATEGORY_MEDIA,
+            "RESQ_AI_CONFIG": {
+                "configured": resolve_ai_provider(app.config) is not None,
+                "default_region": app.config.get("RESQ_AI_DEFAULT_REGION", "NYC"),
+                "emergency_nyc": app.config.get("EMERGENCY_NUMBER_DEFAULT", "911"),
+                "emergency_india": app.config.get("EMERGENCY_NUMBER_INDIA", "112"),
+            },
             "mask_phone": mask_phone_number,
         }
 

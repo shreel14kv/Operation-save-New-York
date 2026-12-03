@@ -21,15 +21,32 @@ def _minutes_between(start_iso: str | None, end_iso: str | None) -> float | None
 
 
 def get_board_summary() -> dict[str, Any]:
-    """Return high-level KPIs and counts by type, borough, and status."""
+    """Return operational KPIs, volunteer totals, alert metrics, and counts by type/borough/status."""
     db = get_db()
     rows = [dict(r) for r in db.execute("SELECT * FROM incidents").fetchall()]
     teams = [dict(r) for r in db.execute("SELECT status FROM teams").fetchall()]
+    vol_apps = [dict(r) for r in db.execute("SELECT status, availability_status FROM volunteer_applications").fetchall()]
+    deliv_counts = db.execute(
+        """
+        SELECT
+            COUNT(*) AS total_deliveries,
+            SUM(CASE WHEN status = 'sent' THEN 1 ELSE 0 END) AS sent_count,
+            SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending_count,
+            SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed_count,
+            SUM(CASE WHEN status = 'skipped' THEN 1 ELSE 0 END) AS skipped_count
+        FROM notification_deliveries
+        """
+    ).fetchone()
+    web_alerts_count = db.execute("SELECT COUNT(*) FROM notifications").fetchone()[0]
 
     active = [r for r in rows if r["status"] != "Resolved"]
     critical_active = [r for r in active if r["severity"] == "Critical"]
     unassigned = [r for r in rows if r["status"] == "Reported"]
     resolved = [r for r in rows if r["status"] == "Resolved"]
+    verified_count = sum(1 for r in rows if r["verification_status"] == "Approved")
+    pending_verification_count = sum(1 for r in rows if r["verification_status"] == "Pending")
+    demo_count = sum(1 for r in rows if r.get("is_demo", 0) == 1)
+    live_count = len(rows) - demo_count
 
     dispatch_times = [
         m for r in rows if (m := _minutes_between(r["reported_at"], r["dispatched_at"])) is not None
@@ -52,14 +69,30 @@ def get_board_summary() -> dict[str, Any]:
     free_teams = sum(1 for t in teams if t["status"] == "Free")
     busy_teams = sum(1 for t in teams if t["status"] == "Busy")
 
+    available_volunteers = sum(
+        1 for v in vol_apps if v["status"] == "Approved" and v.get("availability_status") != "Unavailable"
+    )
+    assigned_volunteers = sum(1 for v in vol_apps if v["status"] == "Assigned")
+    pending_volunteers = sum(
+        1 for v in vol_apps if v["status"] in ("Application Received", "Pending Verification")
+    )
+
     return {
         "total_incidents": len(rows),
         "active_count": len(active),
         "critical_active_count": len(critical_active),
         "unassigned_count": len(unassigned),
         "resolved_count": len(resolved),
+        "verified_count": verified_count,
+        "pending_verification_count": pending_verification_count,
+        "demo_count": demo_count,
+        "live_count": live_count,
         "free_teams_count": free_teams,
         "busy_teams_count": busy_teams,
+        "available_volunteers_count": available_volunteers,
+        "assigned_volunteers_count": assigned_volunteers,
+        "pending_volunteers_count": pending_volunteers,
+        "total_volunteers_count": len(vol_apps),
         "avg_dispatch_minutes": round(sum(dispatch_times) / len(dispatch_times), 1)
         if dispatch_times
         else 0.0,
@@ -70,7 +103,39 @@ def get_board_summary() -> dict[str, Any]:
         "by_borough": dict(sorted(by_borough.items(), key=lambda item: -item[1])),
         "by_status": by_status,
         "by_severity": by_severity,
+        "alert_stats": {
+            "web_alerts": int(web_alerts_count or 0),
+            "total_deliveries": int(deliv_counts["total_deliveries"] or 0),
+            "sent": int(deliv_counts["sent_count"] or 0),
+            "pending": int(deliv_counts["pending_count"] or 0),
+            "failed": int(deliv_counts["failed_count"] or 0),
+            "skipped": int(deliv_counts["skipped_count"] or 0),
+        },
     }
+
+
+def get_recent_activity(limit: int = 8) -> list[dict[str, Any]]:
+    """Return recent incident timeline activity for homepage & operations dashboards."""
+    db = get_db()
+    rows = db.execute(
+        """
+        SELECT iu.*,
+               i.tracking_code,
+               i.title AS incident_title,
+               i.locality,
+               i.severity,
+               i.is_demo,
+               u.full_name AS actor_name,
+               u.role AS actor_role
+        FROM incident_updates iu
+        JOIN incidents i ON iu.incident_id = i.id
+        LEFT JOIN users u ON iu.user_id = u.id
+        ORDER BY iu.created_at DESC, iu.id DESC
+        LIMIT ?
+        """,
+        (limit,),
+    ).fetchall()
+    return [dict(r) for r in rows]
 
 
 def get_chart_analytics() -> dict[str, Any]:
@@ -84,7 +149,6 @@ def get_chart_analytics() -> dict[str, Any]:
     ]
     summary = get_board_summary()
 
-    # Incident trend grouped by hour label
     trend_buckets: dict[str, int] = {}
     dispatch_by_severity: dict[str, list[float]] = {
         "Critical": [],

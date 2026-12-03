@@ -1,13 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Response Teams - Operation: Save New York{% endblock %}
+{% block title %}Response Squads - Operation: Save New York{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
-    <h1 class="h3 fw-bold mb-1">Response Teams &amp; Squad Availability</h1>
-    <p class="text-muted mb-0">Live visibility of Free and Busy Fantastic Four &amp; NYC emergency units.</p>
+    <span class="eyebrow">Unit Availability</span>
+    <h1 class="h3 fw-bold mb-1">Response Squads Directory</h1>
+    <p class="text-muted small mb-0">Live visibility of Free and Busy Fantastic Four &amp; community emergency response squads.</p>
   </div>
-  <a href="{{ url_for('coordinator.board') }}" class="btn btn-outline-dark btn-sm">Back to Priority Board</a>
+  <a href="{{ url_for('coordinator.board') }}" class="btn btn-outline-dark btn-sm">Back to Operations Center</a>
 </div>
 
 <div class="row g-4">
@@ -15,25 +16,25 @@
     <div class="row g-3">
       {% for t in teams %}
         <div class="col-md-6">
-          <div class="osny-card p-3 h-100">
+          <div class="osny-panel p-3 h-100">
             <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
               <div>
-                <span class="badge bg-dark">{{ t.code }}</span>
+                <span class="font-mono small fw-bold text-muted">{{ t.code }}</span>
                 <h2 class="h6 fw-bold mt-1 mb-0">{{ t.name }}</h2>
               </div>
-              <span class="badge rounded-pill px-3 py-2 {% if t.status == 'Free' %}team-badge-free{% else %}team-badge-busy{% endif %}">
+              <span class="osny-badge {% if t.status == 'Free' %}team-badge-free{% else %}team-badge-busy{% endif %}">
                 {{ t.status }}
               </span>
             </div>
             <div class="small text-secondary mb-2">{{ t.specialty }}</div>
             <div class="small text-muted d-flex flex-column gap-1">
-              <span><i class="bi bi-person-badge me-1"></i>Leader: <strong>{{ t.leader_name }}</strong> ({{ t.member_count }} active unit login)</span>
-              <span><i class="bi bi-geo-alt me-1"></i>Base: {{ t.base_locality }}, {{ t.base_borough }}</span>
-              <span><i class="bi bi-broadcast me-1"></i>Radio: {{ t.contact_channel }}</span>
+              <span><i class="bi bi-person-badge me-1"></i>Lead: <strong>{{ t.leader_name }}</strong> ({{ t.member_count }} responder login)</span>
+              <span><i class="bi bi-geo-alt me-1"></i>Sector: {{ t.base_locality }}, {{ t.base_borough }}</span>
+              <span><i class="bi bi-broadcast me-1"></i>Channel: <span class="font-mono">{{ t.contact_channel }}</span></span>
             </div>
             {% if t.active_assignments %}
               <div class="alert alert-warning py-2 px-2 mt-3 mb-0 small">
-                <strong>Deployed on:</strong> {{ t.active_assignments }}
+                <strong>Active Deployment:</strong> {{ t.active_assignments }}
               </div>
             {% endif %}
           </div>
@@ -43,48 +44,53 @@
   </div>
 
   <div class="col-lg-4">
-    <div class="osny-card p-4">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-plus-square me-2 text-primary"></i>Register New Response Squad</h2>
-      <form method="post" action="{{ url_for('coordinator.create_team') }}" data-locality-group>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-        <div class="mb-2">
-          <label class="form-label small fw-semibold">Squad Name *</label>
-          <input type="text" class="form-control form-control-sm" name="name" placeholder="e.g., NYC EMS Trauma Unit 7" required />
-        </div>
-        <div class="mb-2">
-          <label class="form-label small fw-semibold">Callsign Code *</label>
-          <input type="text" class="form-control form-control-sm" name="code" placeholder="e.g., EMS-07" required />
-        </div>
-        <div class="mb-2">
-          <label class="form-label small fw-semibold">Specialty *</label>
-          <input type="text" class="form-control form-control-sm" name="specialty" placeholder="Medical Triage & Trauma Extraction" required />
-        </div>
-        <div class="mb-2">
-          <label class="form-label small fw-semibold">Squad Leader *</label>
-          <input type="text" class="form-control form-control-sm" name="leader_name" required />
-        </div>
-        <div class="mb-2">
-          <label class="form-label small fw-semibold">Base Borough *</label>
-          <select class="form-select form-select-sm" name="base_borough" data-borough-select required>
-            {% for b in boroughs %}
-              <option value="{{ b }}">{{ b }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="mb-2">
-          <label class="form-label small fw-semibold">Base Locality *</label>
-          <select class="form-select form-select-sm" name="base_locality" data-locality-select required>
-            {% for loc in localities %}
-              <option value="{{ loc.name }}" data-borough="{{ loc.borough }}">{{ loc.name }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="mb-3">
-          <label class="form-label small fw-semibold">Comms Channel</label>
-          <input type="text" class="form-control form-control-sm" name="contact_channel" placeholder="NYC-TAC-9" />
-        </div>
-        <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">Add Response Squad</button>
-      </form>
+    <div class="osny-panel">
+      <div class="osny-panel-header">
+        <span class="eyebrow">Unit Registry</span>
+        <h2 class="h6 fw-bold mb-0">Register Response Squad</h2>
+      </div>
+      <div class="osny-panel-body">
+        <form method="post" action="{{ url_for('coordinator.create_team') }}" data-locality-group data-submit-loading>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="mb-2">
+            <label class="form-label">Squad Name *</label>
+            <input type="text" class="form-control form-control-sm" name="name" placeholder="e.g., Brooklyn Rapid Medical Support" required />
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Callsign Code *</label>
+            <input type="text" class="form-control form-control-sm font-mono" name="code" placeholder="e.g., OSNY-BK2" required />
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Specialty *</label>
+            <input type="text" class="form-control form-control-sm" name="specialty" placeholder="Medical Triage & Trauma Support" required />
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Squad Leader *</label>
+            <input type="text" class="form-control form-control-sm" name="leader_name" required />
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Base Borough *</label>
+            <select class="form-select form-select-sm" name="base_borough" data-borough-select required>
+              {% for b in boroughs %}
+                <option value="{{ b }}">{{ b }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Base Locality *</label>
+            <select class="form-select form-select-sm" name="base_locality" data-locality-select required>
+              {% for loc in localities %}
+                <option value="{{ loc.name }}" data-borough="{{ loc.borough }}">{{ loc.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Comms Channel</label>
+            <input type="text" class="form-control form-control-sm font-mono" name="contact_channel" placeholder="OSNY-TAC-9" />
+          </div>
+          <button type="submit" class="btn btn-navy btn-sm w-100" data-loading-text="Adding Squad...">Add Response Squad</button>
+        </form>
+      </div>
     </div>
   </div>
 </div>

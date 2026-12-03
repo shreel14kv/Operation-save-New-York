@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Notification History - Operation: Save New York{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <span class="eyebrow">Alert Center</span>
+    <h1 class="h3 fw-bold mb-1">Notification History</h1>
+    <p class="text-muted small mb-0">{{ unread_count }} unread notification(s) for {{ current_user.locality }}, {{ current_user.borough }}.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('notifications.preferences') }}" class="btn btn-outline-dark btn-sm">
+      <i class="bi bi-sliders me-1"></i>Alert Preferences
+    </a>
+    <form method="post" action="{{ url_for('notifications.mark_all_read') }}" class="m-0">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-navy btn-sm" {% if unread_count == 0 %}disabled{% endif %}>Mark All Read</button>
+    </form>
+  </div>
+</div>
+
+<div class="btn-group btn-group-sm mb-3">
+  <a href="{{ url_for('notifications.index', filter='all') }}" class="btn {{ 'btn-dark' if filter_state != 'unread' else 'btn-outline-dark' }}">All Alerts</a>
+  <a href="{{ url_for('notifications.index', filter='unread') }}" class="btn {{ 'btn-dark' if filter_state == 'unread' else 'btn-outline-dark' }}">Unread Only ({{ unread_count }})</a>
+</div>
+
+<div class="osny-panel">
+  {% if notifications %}
+    <div class="list-group list-group-flush">
+      {% for n in notifications %}
+        <div class="list-group-item p-3 notif-priority-{{ n.severity or 'Low' }} {% if not n.is_read %}notif-item-unread{% endif %}">
+          <div class="row g-2 align-items-center">
+            <div class="col-md-9">
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                {% if not n.is_read %}
+                  <span class="osny-badge badge-medium">Unread</span>
+                {% endif %}
+                {% if n.notification_type == 'volunteer_update' %}
+                  <span class="osny-badge status-dispatched">Volunteer Update</span>
+                {% elif n.notification_type == 'dispatch_update' %}
+                  <span class="osny-badge status-progress">Squad Dispatch</span>
+                {% else %}
+                  <span class="osny-badge {{ SEVERITY_META.get(n.severity or 'Low', {}).get('badge_class', 'badge-low') }}">
+                    {{ n.severity or 'Alert' }} Emergency Alert
+                  </span>
+                {% endif %}
+                {% if n.tracking_code %}
+                  <span class="font-mono small text-muted">{{ n.tracking_code }}</span>
+                {% endif %}
+                <span class="font-mono small text-muted">{{ n.created_at | fmt_dt }}</span>
+              </div>
+              <h2 class="h6 fw-bold mb-1">
+                <a href="{{ url_for('notifications.detail', notification_id=n.id) }}" class="text-dark text-decoration-none">{{ n.title }}</a>
+              </h2>
+              <p class="small text-secondary mb-0">{{ n.message }}</p>
+            </div>
+            <div class="col-md-3 text-md-end d-flex flex-wrap justify-content-md-end gap-2">
+              <a href="{{ url_for('notifications.detail', notification_id=n.id) }}" class="btn btn-sm btn-navy">Open Details</a>
+              {% if not n.is_read %}
+                <form method="post" action="{{ url_for('notifications.mark_read', notification_id=n.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-secondary">Mark Read</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="osny-panel-body text-center py-5 text-muted small">
+      <i class="bi bi-bell-slash display-6 d-block mb-2"></i>
+      No notifications match this view.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

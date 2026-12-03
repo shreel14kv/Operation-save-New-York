@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Administrator Governance Console - Operation: Save New York{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <span class="eyebrow">System Governance</span>
+    <h1 class="h3 fw-bold mb-1">Administrator Operations &amp; Integration Console</h1>
+    <p class="text-muted small mb-0">Manage registered accounts, role permissions, notification gateways, and audit telemetry.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('coordinator.board') }}" class="btn btn-navy btn-sm">Operations Center</a>
+    <a href="{{ url_for('coordinator.notification_monitor') }}" class="btn btn-outline-dark btn-sm">Alert Delivery Monitor</a>
+  </div>
+</div>
+
+<!-- Gateway & System Health Row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <div class="metric-tile">
+      <div class="metric-label">Registered Accounts</div>
+      <div class="metric-number">{{ users | length }}</div>
+      <div class="small text-muted">Across {{ role_counts | length }} role(s)</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="metric-tile">
+      <div class="metric-label">SMTP Email Gateway</div>
+      <div class="fw-bold fs-6 mt-1 {{ 'text-success' if provider_status.smtp_configured else 'text-warning' }}">
+        {{ 'Configured' if provider_status.smtp_configured else 'Not Configured' }}
+      </div>
+      <div class="small text-muted font-mono">{{ provider_status.smtp_host }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="metric-tile">
+      <div class="metric-label">SMS Gateway (Twilio / Webhook)</div>
+      <div class="fw-bold fs-6 mt-1 {{ 'text-success' if (provider_status.twilio_configured or provider_status.sms_webhook_configured) else 'text-warning' }}">
+        {{ 'Configured' if (provider_status.twilio_configured or provider_status.sms_webhook_configured) else 'Not Configured' }}
+      </div>
+      <div class="small text-muted">Fails honestly without simulating</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="metric-tile">
+      <div class="metric-label">Alert Queue Worker</div>
+      <div class="fw-bold fs-6 mt-1 {{ 'text-success' if provider_status.worker_enabled else 'text-danger' }}">
+        {{ 'Active' if provider_status.worker_enabled else 'Disabled' }}
+      </div>
+      <div class="small text-muted">Batch size: {{ provider_status.batch_size }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- User & Role Governance Table -->
+<div class="osny-panel mb-4">
+  <div class="osny-panel-header d-flex justify-content-between align-items-center">
+    <h2 class="h6 fw-bold mb-0">User Accounts &amp; Role Permissions</h2>
+    <span class="small text-muted">{{ users | length }} total accounts</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover osny-table small mb-0">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Locality</th>
+          <th>Status</th>
+          <th>Current Role &amp; Squad</th>
+          <th class="text-end">Governance Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td>
+              <div class="fw-bold">{{ u.full_name }} <span class="font-mono text-muted">(@{{ u.username }})</span></div>
+              <div class="text-muted">{{ u.email }}</div>
+            </td>
+            <td>{{ u.locality }}, {{ u.borough }}</td>
+            <td>
+              <span class="osny-badge {{ 'status-resolved' if u.is_active else 'badge-critical' }}">
+                {{ 'Active' if u.is_active else 'Disabled' }}
+              </span>
+            </td>
+            <td>
+              <form method="post" action="{{ url_for('admin.update_user_role', user_id=u.id) }}" class="d-flex flex-wrap gap-1 align-items-center">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <select name="role" class="form-select form-select-sm" style="width: auto;">
+                  {% for r in ['citizen', 'reporter', 'volunteer', 'responder', 'coordinator', 'admin'] %}
+                    <option value="{{ r }}" {% if u.role == r %}selected{% endif %}>{{ r }}</option>
+                  {% endfor %}
+                </select>
+                <select name="team_id" class="form-select form-select-sm" style="width: auto;">
+                  <option value="">No Squad</option>
+                  {% for t in teams %}
+                    <option value="{{ t.id }}" {% if u.team_id == t.id %}selected{% endif %}>{{ t.code }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline-dark">Update</button>
+              </form>
+            </td>
+            <td class="text-end">
+              {% if u.id != current_user.id %}
+                <form method="post" action="{{ url_for('admin.toggle_user_active', user_id=u.id) }}" data-confirm="Toggle account status for {{ u.username }}?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm {{ 'btn-outline-danger' if u.is_active else 'btn-outline-success' }}">
+                    {{ 'Deactivate' if u.is_active else 'Activate' }}
+                  </button>
+                </form>
+              {% else %}
+                <span class="text-muted">Current Session</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -4,57 +4,58 @@
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
   <div>
-    <h1 class="h3 fw-bold mb-1">Reporter Command Dashboard</h1>
-    <p class="text-muted mb-0">Track your submitted NYC emergency incidents and any linked volunteer applications.</p>
+    <span class="eyebrow">Reporter Operations</span>
+    <h1 class="h3 fw-bold mb-1">My Submitted Emergency Reports</h1>
+    <p class="text-muted small mb-0">Monitor verification status, dispatched response squads, and linked volunteer applications.</p>
   </div>
   <div class="d-flex gap-2">
-    <a href="{{ url_for('volunteer.dashboard') }}" class="btn btn-outline-primary fw-semibold">
+    <a href="{{ url_for('volunteer.dashboard') }}" class="btn btn-outline-dark btn-sm">
       <i class="bi bi-people me-1"></i>Volunteer Hub
     </a>
-    <a href="{{ url_for('reporter.report_incident') }}" class="btn btn-danger fw-semibold">
+    <a href="{{ url_for('reporter.report_incident') }}" class="btn btn-danger btn-sm">
       <i class="bi bi-exclamation-triangle-fill me-1"></i>Report New Emergency
     </a>
   </div>
 </div>
 
-<!-- Reporter Summary Metrics -->
+<!-- Metrics -->
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-3">
-    <div class="kpi-card">
-      <div class="text-muted small fw-semibold">Total Submitted</div>
-      <div class="kpi-value text-dark">{{ counts.total }}</div>
+    <div class="metric-tile">
+      <div class="metric-label">Total Submitted</div>
+      <div class="metric-number">{{ counts.total }}</div>
     </div>
   </div>
   <div class="col-6 col-md-3">
-    <div class="kpi-card">
-      <div class="text-muted small fw-semibold">Active Reports</div>
-      <div class="kpi-value text-primary">{{ counts.active }}</div>
+    <div class="metric-tile">
+      <div class="metric-label">Active Reports</div>
+      <div class="metric-number text-primary">{{ counts.active }}</div>
     </div>
   </div>
   <div class="col-6 col-md-3">
-    <div class="kpi-card">
-      <div class="text-muted small fw-semibold">Critical Active</div>
-      <div class="kpi-value text-danger">{{ counts.critical }}</div>
+    <div class="metric-tile">
+      <div class="metric-label">Critical Active</div>
+      <div class="metric-number text-danger">{{ counts.critical }}</div>
     </div>
   </div>
   <div class="col-6 col-md-3">
-    <div class="kpi-card">
-      <div class="text-muted small fw-semibold">Resolved</div>
-      <div class="kpi-value text-success">{{ counts.resolved }}</div>
+    <div class="metric-tile">
+      <div class="metric-label">Resolved</div>
+      <div class="metric-number text-success">{{ counts.resolved }}</div>
     </div>
   </div>
 </div>
 
 <!-- Filter Bar -->
-<div class="osny-card p-3 mb-4">
+<div class="osny-panel p-3 mb-4">
   <form method="get" class="row g-2 align-items-end">
     <div class="col-md-5">
-      <label class="form-label small fw-semibold">Search Reports</label>
-      <input type="text" name="q" class="form-control" placeholder="Tracking ID, title, locality, or address..." value="{{ search_q }}" />
+      <label class="form-label">Search Reports</label>
+      <input type="text" name="q" class="form-control form-control-sm" placeholder="Tracking ID, title, locality, or address..." value="{{ search_q }}" />
     </div>
     <div class="col-md-4">
-      <label class="form-label small fw-semibold">Status</label>
-      <select name="status" class="form-select">
+      <label class="form-label">Lifecycle Status</label>
+      <select name="status" class="form-select form-select-sm">
         <option value="">All Statuses</option>
         {% for st in ['Reported', 'Dispatched', 'In Progress', 'Resolved'] %}
           <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
@@ -62,37 +63,42 @@
       </select>
     </div>
     <div class="col-md-3 d-flex gap-2">
-      <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-search me-1"></i>Filter</button>
-      <a href="{{ url_for('reporter.dashboard') }}" class="btn btn-outline-secondary">Reset</a>
+      <button type="submit" class="btn btn-navy btn-sm flex-grow-1"><i class="bi bi-search me-1"></i>Filter</button>
+      <a href="{{ url_for('reporter.dashboard') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
     </div>
   </form>
 </div>
 
-<!-- Submitted Incidents List -->
+<!-- Submitted Incidents -->
 {% if incidents %}
   <div class="d-flex flex-column gap-3">
     {% for inc in incidents %}
-      <div class="incident-card severity-border-{{ 'Resolved' if inc.status == 'Resolved' else inc.severity }} p-3 p-md-4">
+      <div class="incident-row-card severity-border-{{ 'Resolved' if inc.status == 'Resolved' else inc.severity }} p-3">
         <div class="row g-3 align-items-center">
           <div class="col-lg-8">
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-              <span class="fw-bold text-dark small">{{ inc.tracking_code }}</span>
-              <span class="badge {{ SEVERITY_META[inc.severity].badge_class }}">{{ inc.severity }}</span>
-              <span class="badge {{ STATUS_META[inc.status].badge_class }}">{{ inc.status }}</span>
-              <span class="badge bg-light text-dark border">{{ inc.incident_type }}</span>
+            {% set cmedia = CATEGORY_MEDIA.get(inc.incident_type) %}
+            <div class="d-flex align-items-start gap-3">
+              {% if cmedia %}
+                <img src="{{ url_for('static', filename=cmedia.image) }}" data-fallback-src="{{ url_for('static', filename=cmedia.fallback) }}" alt="{{ cmedia.alt }}" loading="lazy" class="osny-cat-thumb mt-1 d-none d-sm-block" />
+              {% endif %}
+              <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <span class="font-mono fw-bold small">{{ inc.tracking_code }}</span>
+                  <span class="{{ 'badge-demo' if inc.is_demo else 'badge-live' }}">{{ 'Demo' if inc.is_demo else 'Live' }}</span>
+                  <span class="osny-badge {{ SEVERITY_META[inc.severity].badge_class }}">{{ inc.severity }}</span>
+                  <span class="osny-badge {{ STATUS_META[inc.status].badge_class }}">{{ inc.status }}</span>
+                  <span class="osny-badge badge-low"><i class="bi {{ cmedia.icon if cmedia else 'bi-exclamation-circle' }}"></i>{{ inc.incident_type }}</span>
               {% if inc.verification_status == 'Pending' %}
-                <span class="badge bg-warning text-dark">Pending Verification</span>
+                <span class="osny-badge badge-high">Pending Verification</span>
               {% endif %}
               {% if inc.volunteer_app_code %}
-                <span class="badge bg-info text-dark">
-                  <i class="bi bi-person-heart me-1"></i>Volunteer: {{ inc.volunteer_status }} ({{ inc.volunteer_app_code }})
+                <span class="osny-badge status-dispatched">
+                  <i class="bi bi-person-heart"></i>Volunteer: {{ inc.volunteer_status }} ({{ inc.volunteer_app_code }})
                 </span>
               {% endif %}
             </div>
-            <h2 class="h5 fw-bold mb-1">
-              <a href="{{ url_for('main.incident_detail', incident_id=inc.id) }}" class="text-decoration-none text-dark">
-                {{ inc.title }}
-              </a>
+            <h2 class="h6 fw-bold mb-1">
+              <a href="{{ url_for('main.incident_detail', incident_id=inc.id) }}" class="text-decoration-none text-dark">{{ inc.title }}</a>
             </h2>
             <p class="small text-secondary mb-2">{{ inc.description }}</p>
             <div class="small text-muted d-flex flex-wrap gap-3">
@@ -103,15 +109,15 @@
                 <span class="text-primary fw-semibold"><i class="bi bi-truck me-1"></i>{{ inc.assigned_team_name }} ({{ inc.assigned_team_code }})</span>
               {% endif %}
             </div>
+              </div>
+            </div>
           </div>
           <div class="col-lg-4 text-lg-end">
             <div class="mb-2">
-              <span class="priority-pill tier-{{ inc.priority_tier }}">
-                <i class="bi bi-speedometer2"></i>Priority {{ inc.total_score }}
-              </span>
+              <span class="priority-score-box tier-{{ inc.priority_tier }}">Priority {{ inc.total_score }}</span>
             </div>
             <a href="{{ url_for('main.incident_detail', incident_id=inc.id) }}" class="btn btn-sm btn-outline-dark">
-              <i class="bi bi-eye me-1"></i>Track Lifecycle &amp; Timeline
+              Track Lifecycle &amp; Timeline
             </a>
           </div>
         </div>
@@ -119,11 +125,11 @@
     {% endfor %}
   </div>
 {% else %}
-  <div class="osny-card p-5 text-center">
-    <i class="bi bi-clipboard-check display-5 text-muted"></i>
-    <h2 class="h5 fw-bold mt-3">No Emergency Reports Found</h2>
-    <p class="text-muted">Submit a new emergency report to notify responders and affected residents immediately.</p>
-    <a href="{{ url_for('reporter.report_incident') }}" class="btn btn-danger">Report Emergency</a>
+  <div class="osny-panel p-5 text-center">
+    <i class="bi bi-clipboard-check display-6 text-muted"></i>
+    <h2 class="h6 fw-bold mt-3">No Emergency Reports Found</h2>
+    <p class="small text-muted">Submit a new emergency report to notify response coordinators and affected locality residents.</p>
+    <a href="{{ url_for('reporter.report_incident') }}" class="btn btn-danger btn-sm">Report Emergency</a>
   </div>
 {% endif %}
 {% endblock %}

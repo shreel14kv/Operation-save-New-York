@@ -4,96 +4,100 @@
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-lg-8">
-    <div class="osny-card p-4">
-      <h1 class="h4 fw-bold mb-1">Create Account &amp; Enroll in Locality Emergency Alerts</h1>
-      <p class="text-muted small mb-4">Your saved NYC locality determines which emergency alerts you receive immediately.</p>
+    <div class="osny-panel">
+      <div class="osny-panel-header">
+        <span class="eyebrow">Account Enrollment</span>
+        <h1 class="h5 fw-bold mb-0">Register for Locality Alerts &amp; Operations Access</h1>
+      </div>
+      <div class="osny-panel-body">
+        <form method="post" action="{{ url_for('auth.register') }}" data-submit-loading>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="row g-3" data-locality-group>
+            <div class="col-md-6">
+              <label class="form-label">Full Name *</label>
+              <input type="text" class="form-control" name="full_name" value="{{ form_data.get('full_name', '') }}" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Username *</label>
+              <input type="text" class="form-control" name="username" value="{{ form_data.get('username', '') }}" minlength="3" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email Address *</label>
+              <input type="email" class="form-control" name="email" value="{{ form_data.get('email', '') }}" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Mobile Number (for SMS Alerts)</label>
+              <input type="tel" class="form-control" name="mobile_number" placeholder="+12125550199" value="{{ form_data.get('mobile_number', '') }}" />
+            </div>
 
-      <form method="post" action="{{ url_for('auth.register') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-        <div class="row g-3" data-locality-group>
-          <div class="col-md-6">
-            <label class="form-label fw-semibold">Full Name *</label>
-            <input type="text" class="form-control" name="full_name" value="{{ form_data.get('full_name', '') }}" required />
-          </div>
-          <div class="col-md-6">
-            <label class="form-label fw-semibold">Username *</label>
-            <input type="text" class="form-control" name="username" value="{{ form_data.get('username', '') }}" minlength="3" required />
-          </div>
-          <div class="col-md-6">
-            <label class="form-label fw-semibold">Email Address *</label>
-            <input type="email" class="form-control" name="email" value="{{ form_data.get('email', '') }}" required />
-          </div>
-          <div class="col-md-6">
-            <label class="form-label fw-semibold">Mobile Number (for SMS Alerts)</label>
-            <input type="tel" class="form-control" name="mobile_number" placeholder="+12125550199" value="{{ form_data.get('mobile_number', '') }}" />
-          </div>
+            <div class="col-md-6">
+              <label class="form-label">NYC Borough *</label>
+              <select class="form-select" name="borough" data-borough-select required>
+                {% for b in boroughs %}
+                  <option value="{{ b }}" {% if form_data.get('borough', 'Manhattan') == b %}selected{% endif %}>{{ b }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Saved Locality / Neighborhood *</label>
+              <select class="form-select" name="locality" data-locality-select required>
+                {% for loc in localities %}
+                  <option value="{{ loc.name }}" data-borough="{{ loc.borough }}" {% if form_data.get('locality', 'Midtown Manhattan') == loc.name %}selected{% endif %}>
+                    {{ loc.name }} ({{ loc.borough }})
+                  </option>
+                {% endfor %}
+                <option value="__custom__" {% if form_data.get('locality') == '__custom__' %}selected{% endif %}>Other / Custom Locality...</option>
+              </select>
+              <div class="mt-2 d-none" data-custom-locality-wrap>
+                <input type="text" class="form-control" name="custom_locality" data-custom-locality-input placeholder="Enter neighborhood name" value="{{ form_data.get('custom_locality', '') }}" />
+              </div>
+            </div>
 
-          <div class="col-md-6">
-            <label class="form-label fw-semibold">NYC Borough *</label>
-            <select class="form-select" name="borough" data-borough-select required>
-              {% for b in boroughs %}
-                <option value="{{ b }}" {% if form_data.get('borough', 'Manhattan') == b %}selected{% endif %}>{{ b }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="col-md-6">
-            <label class="form-label fw-semibold">Saved Locality / Neighborhood *</label>
-            <select class="form-select" name="locality" data-locality-select required>
-              {% for loc in localities %}
-                <option value="{{ loc.name }}" data-borough="{{ loc.borough }}" {% if form_data.get('locality', 'Midtown Manhattan') == loc.name %}selected{% endif %}>
-                  {{ loc.name }} ({{ loc.borough }})
-                </option>
-              {% endfor %}
-              <option value="__custom__" {% if form_data.get('locality') == '__custom__' %}selected{% endif %}>Other / Custom Locality...</option>
-            </select>
-            <div class="mt-2 d-none" data-custom-locality-wrap>
-              <input type="text" class="form-control" name="custom_locality" data-custom-locality-input placeholder="Enter neighborhood name" value="{{ form_data.get('custom_locality', '') }}" />
+            <div class="col-md-6">
+              <label class="form-label">Account Role *</label>
+              <select class="form-select" name="role" id="registerRole" required>
+                <option value="citizen" {% if form_data.get('role') == 'citizen' %}selected{% endif %}>Citizen (Resident Receiving Locality Alerts)</option>
+                <option value="reporter" {% if form_data.get('role', 'reporter') == 'reporter' %}selected{% endif %}>Reporter (Incident Reporting &amp; Optional Volunteering)</option>
+                <option value="volunteer" {% if form_data.get('role') == 'volunteer' %}selected{% endif %}>Volunteer (Community Relief &amp; Task Support)</option>
+                <option value="responder" {% if form_data.get('role') == 'responder' %}selected{% endif %}>Responder (Response Squad Member)</option>
+                <option value="coordinator" {% if form_data.get('role') == 'coordinator' %}selected{% endif %}>Coordinator (Operations Center)</option>
+              </select>
+            </div>
+            <div class="col-md-6 d-none" id="responderSquadWrap">
+              <label class="form-label">Assigned Response Squad *</label>
+              <select class="form-select" name="team_id" id="registerTeamId">
+                <option value="">Select squad...</option>
+                {% for t in teams %}
+                  <option value="{{ t.id }}" {% if form_data.get('team_id') == (t.id|string) %}selected{% endif %}>{{ t.name }} ({{ t.code }})</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">Password *</label>
+              <input type="password" class="form-control" name="password" minlength="6" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Confirm Password *</label>
+              <input type="password" class="form-control" name="confirm_password" minlength="6" required />
+            </div>
+
+            <div class="col-12">
+              <div class="form-check bg-light border rounded p-3 ps-5">
+                <input class="form-check-input" type="checkbox" name="sms_consent" id="smsConsentChk" checked />
+                <label class="form-check-label small" for="smsConsentChk">
+                  <strong>SMS Emergency Alert Consent:</strong> I consent to receive emergency SMS notifications for incidents matching my saved locality. You may update or revoke consent anytime under Alert Preferences.
+                </label>
+              </div>
+            </div>
+
+            <div class="col-12 d-flex justify-content-end gap-2">
+              <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary">Back to Sign In</a>
+              <button type="submit" class="btn btn-navy px-4" data-loading-text="Creating Account...">Create Account</button>
             </div>
           </div>
-
-          <div class="col-md-6">
-            <label class="form-label fw-semibold">Account Role *</label>
-            <select class="form-select" name="role" id="registerRole" required>
-              <option value="reporter" {% if form_data.get('role', 'reporter') == 'reporter' %}selected{% endif %}>Reporter (Citizen / Witness / Optional Volunteer)</option>
-              <option value="responder" {% if form_data.get('role') == 'responder' %}selected{% endif %}>Responder (Response Squad Member)</option>
-              <option value="coordinator" {% if form_data.get('role') == 'coordinator' %}selected{% endif %}>Coordinator (Command Center Dispatcher)</option>
-            </select>
-          </div>
-          <div class="col-md-6 d-none" id="responderSquadWrap">
-            <label class="form-label fw-semibold">Assigned Response Squad *</label>
-            <select class="form-select" name="team_id" id="registerTeamId">
-              <option value="">Select squad...</option>
-              {% for t in teams %}
-                <option value="{{ t.id }}" {% if form_data.get('team_id') == (t.id|string) %}selected{% endif %}>{{ t.name }} ({{ t.code }})</option>
-              {% endfor %}
-            </select>
-          </div>
-
-          <div class="col-md-6">
-            <label class="form-label fw-semibold">Password *</label>
-            <input type="password" class="form-control" name="password" minlength="6" required />
-          </div>
-          <div class="col-md-6">
-            <label class="form-label fw-semibold">Confirm Password *</label>
-            <input type="password" class="form-control" name="confirm_password" minlength="6" required />
-          </div>
-
-          <div class="col-12">
-            <div class="form-check bg-light border rounded-3 p-3 ps-5">
-              <input class="form-check-input" type="checkbox" name="sms_consent" id="smsConsentChk" checked />
-              <label class="form-check-label small" for="smsConsentChk">
-                <strong>Emergency SMS Alert Consent:</strong> I consent to receive automated emergency SMS alerts for my saved locality. You may update or revoke non-critical alert preferences anytime.
-              </label>
-            </div>
-          </div>
-
-          <div class="col-12">
-            <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold">
-              <i class="bi bi-person-check me-1"></i>Register Account
-            </button>
-          </div>
-        </div>
-      </form>
+        </form>
+      </div>
     </div>
   </div>
 </div>

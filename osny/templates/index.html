@@ -1,160 +1,386 @@
 {% extends "base.html" %}
-{% block title %}Operation: Save New York - Command Overview{% endblock %}
+{% block title %}Operation: Save New York — Emergency Response &amp; Coordination Platform{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
 
 {% block content %}
-<section class="osny-hero mb-4">
+<!-- 1. Authoritative Command Introduction with Real Operations Photography -->
+<section class="osny-command-banner mb-4">
   <div class="row align-items-center g-4">
-    <div class="col-lg-8">
-      <span class="badge bg-info text-dark fw-semibold mb-2">NYC MULTI-AGENCY &amp; FANTASTIC FOUR RESPONSE NETWORK</span>
-      <h1 class="display-6 fw-bold mb-2">Operation: Save New York</h1>
-      <p class="lead text-light opacity-90 mb-3">
-        Centralized Emergency Response &amp; Disaster Management Platform unifying real-time incident reporting, Smart Priority ranking, Fantastic Four &amp; NYC squad dispatch, locality-wide multi-channel alerts, and community volunteer coordination.
+    <div class="col-lg-7">
+      <div class="eyebrow text-info mb-2">NEW YORK CITY COMMUNITY &amp; RESPONSE COORDINATION NETWORK</div>
+      <h1 class="h2 fw-bold mb-2">Coordinated Incident Triage, Locality Alerting &amp; Field Dispatch</h1>
+      <p class="text-light opacity-75 mb-3" style="max-width: 64ch;">
+        Operation: Save New York centralizes scattered emergency reports into a verified operational workspace — ranking active hazards by severity, headcount, and wait time while alerting affected localities via web, email, and SMS and mobilizing vetted community volunteers.
       </p>
-      <div class="d-flex flex-wrap gap-2">
-        {% if not current_user %}
-          <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg px-4 fw-semibold">
-            <i class="bi bi-box-arrow-in-right me-1"></i>Sign In to Command Portal
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        {% if current_user and current_user.role in ('reporter', 'citizen', 'coordinator', 'admin') %}
+          <a href="{{ url_for('reporter.report_incident') }}" class="btn btn-danger px-4">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>Report an Emergency
           </a>
-          <a href="{{ url_for('auth.register') }}" class="btn btn-outline-light btn-lg px-4">
-            <i class="bi bi-person-plus me-1"></i>Register for Locality Alerts
+        {% elif not current_user %}
+          <a href="{{ url_for('auth.login', next='/reporter/report') }}" class="btn btn-danger px-4">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>Report an Emergency
           </a>
-        {% elif current_user.role == 'reporter' %}
-          <a href="{{ url_for('reporter.report_incident') }}" class="btn btn-danger btn-lg px-4 fw-semibold">
-            <i class="bi bi-exclamation-triangle-fill me-1"></i>Report Emergency
+        {% endif %}
+
+        {% if current_user and current_user.role in ('reporter', 'citizen', 'volunteer') %}
+          <a href="{{ url_for('volunteer.dashboard') }}" class="btn btn-outline-light px-4">
+            <i class="bi bi-person-heart me-2"></i>Volunteer Now
           </a>
-          <a href="{{ url_for('reporter.dashboard') }}" class="btn btn-outline-light btn-lg px-4">
-            <i class="bi bi-clipboard-data me-1"></i>My Reports
+        {% elif not current_user %}
+          <a href="{{ url_for('auth.register') }}" class="btn btn-outline-light px-4">
+            <i class="bi bi-person-heart me-2"></i>Volunteer Now / Register
           </a>
-          <a href="{{ url_for('volunteer.dashboard') }}" class="btn btn-info text-dark btn-lg px-4 fw-semibold">
-            <i class="bi bi-people-fill me-1"></i>Volunteer Hub
+        {% endif %}
+
+        {% if current_user and current_user.role in ('coordinator', 'admin') %}
+          <a href="{{ url_for('coordinator.board') }}" class="btn btn-light px-4">
+            <i class="bi bi-kanban me-2"></i>Open Operations Center
           </a>
-        {% elif current_user.role == 'coordinator' %}
-          <a href="{{ url_for('coordinator.board') }}" class="btn btn-warning text-dark btn-lg px-4 fw-bold">
-            <i class="bi bi-kanban-fill me-1"></i>Open Priority Board
-          </a>
-          <a href="{{ url_for('coordinator.volunteers') }}" class="btn btn-outline-light btn-lg px-4">
-            <i class="bi bi-person-heart me-1"></i>Manage Volunteers
-          </a>
-          <a href="{{ url_for('analytics.dashboard') }}" class="btn btn-outline-info btn-lg px-4">
-            <i class="bi bi-graph-up me-1"></i>Analytics
-          </a>
-        {% elif current_user.role == 'responder' %}
-          <a href="{{ url_for('responder.dashboard') }}" class="btn btn-success btn-lg px-4 fw-semibold">
-            <i class="bi bi-activity me-1"></i>Open Responder Field Console
+        {% elif current_user and current_user.role == 'responder' %}
+          <a href="{{ url_for('responder.dashboard') }}" class="btn btn-light px-4">
+            <i class="bi bi-activity me-2"></i>Open Field Console
           </a>
         {% endif %}
       </div>
+      <div class="d-flex flex-wrap align-items-center gap-2 font-mono small text-light opacity-75">
+        <span class="badge-demo text-dark">Seeded Demo + Live</span>
+        <span>Tracking <strong>{{ summary.total_incidents }}</strong> records ({{ summary.live_count }} live, {{ summary.demo_count }} demo) &bull; Critical Active: <strong class="text-danger">{{ summary.critical_active_count }}</strong></span>
+      </div>
     </div>
-    <div class="col-lg-4">
-      <div class="bg-dark bg-opacity-50 border border-info border-opacity-25 rounded-3 p-3">
-        <h2 class="h6 text-uppercase text-info fw-bold mb-3">Lifecycle &amp; Response Loop</h2>
-        <div class="small d-flex flex-column gap-2">
-          <div><span class="badge bg-secondary me-2">1</span><strong>Report &amp; Verify</strong> + Trigger Locality SMS/Email/Web Alerts</div>
-          <div><span class="badge bg-danger me-2">2</span><strong>Smart Triage</strong> by Severity, Headcount &amp; Wait Time</div>
-          <div><span class="badge bg-primary me-2">3</span><strong>Assign Free Unit</strong> &amp; Coordinate Approved Volunteers</div>
-          <div><span class="badge bg-success me-2">4</span><strong>Track &amp; Resolve</strong> from Field to Live Analytics</div>
+
+    <div class="col-lg-5">
+      <div class="osny-hero-media-frame">
+        <img
+          src="{{ url_for('static', filename='img/photos/hero-operations-team.jpg') }}"
+          data-fallback-src="{{ url_for('static', filename='img/fallbacks/fallback-hero.svg') }}"
+          alt="Emergency management coordinators collaborating around live command briefings"
+          class="osny-hero-media"
+        />
+        <div class="px-3 py-2 small text-light d-flex justify-content-between align-items-center" style="background:#07101C;">
+          <span>Joint Incident Coordination &amp; Triage</span>
+          <span class="font-mono text-info">{{ summary.free_teams_count }} Free Squads</span>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Live KPI Row -->
-<div class="row g-3 mb-4">
-  <div class="col-6 col-lg-2">
-    <div class="kpi-card">
-      <div class="text-muted small fw-semibold">Active Emergencies</div>
-      <div class="kpi-value text-primary">{{ summary.active_count }}</div>
-    </div>
-  </div>
-  <div class="col-6 col-lg-2">
-    <div class="kpi-card">
-      <div class="text-muted small fw-semibold">Critical Active</div>
-      <div class="kpi-value text-danger">{{ summary.critical_active_count }}</div>
-    </div>
-  </div>
-  <div class="col-6 col-lg-2">
-    <div class="kpi-card">
-      <div class="text-muted small fw-semibold">Awaiting Dispatch</div>
-      <div class="kpi-value text-warning">{{ summary.unassigned_count }}</div>
-    </div>
-  </div>
-  <div class="col-6 col-lg-2">
-    <div class="kpi-card">
-      <div class="text-muted small fw-semibold">Free Squads</div>
-      <div class="kpi-value text-success">{{ summary.free_teams_count }}</div>
-    </div>
-  </div>
-  <div class="col-6 col-lg-2">
-    <div class="kpi-card">
-      <div class="text-muted small fw-semibold">Busy Squads</div>
-      <div class="kpi-value text-secondary">{{ summary.busy_teams_count }}</div>
-    </div>
-  </div>
-  <div class="col-6 col-lg-2">
-    <div class="kpi-card">
-      <div class="text-muted small fw-semibold">Avg Dispatch</div>
-      <div class="kpi-value text-dark">{{ summary.avg_dispatch_minutes }}<span class="fs-6 fw-normal">m</span></div>
-    </div>
-  </div>
-</div>
-
-<div class="row g-4">
-  <!-- Ranked Active Priority Feed -->
-  <div class="col-lg-7">
-    <div class="osny-card p-3 p-md-4 h-100">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h5 fw-bold mb-0"><i class="bi bi-lightning-charge-fill text-danger me-1"></i>Top Ranked NYC Incidents</h2>
-        {% if current_user %}
-          <a href="{{ url_for('analytics.live_map') }}" class="btn btn-sm btn-outline-primary">Open NYC Map</a>
-        {% endif %}
+<!-- 2. Real-Time Emergency Statistics Strip -->
+<section class="mb-4" aria-label="Operational Statistics">
+  <div class="row g-3">
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="metric-tile">
+        <div class="metric-label">Total Reported</div>
+        <div class="metric-number">{{ summary.total_incidents }}</div>
+        <div class="small text-muted">{{ summary.live_count }} live / {{ summary.demo_count }} demo</div>
       </div>
-      <div class="d-flex flex-column gap-3">
-        {% for inc in recent_incidents %}
-          <div class="incident-card severity-border-{{ 'Resolved' if inc.status == 'Resolved' else inc.severity }} p-3">
-            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-              <div>
-                <span class="text-muted small fw-semibold">{{ inc.tracking_code }} &bull; {{ inc.incident_type }}</span>
-                <h3 class="h6 fw-bold mb-1">
-                  {% if current_user %}
-                    <a href="{{ url_for('main.incident_detail', incident_id=inc.id) }}" class="text-decoration-none text-dark">{{ inc.title }}</a>
-                  {% else %}
-                    {{ inc.title }}
-                  {% endif %}
-                </h3>
-                <div class="small text-secondary">
-                  <i class="bi bi-geo-alt me-1"></i>{{ inc.locality }}, {{ inc.borough }} &bull; {{ inc.people_affected }} affected
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="metric-tile">
+        <div class="metric-label">Active Incidents</div>
+        <div class="metric-number text-primary">{{ summary.active_count }}</div>
+        <div class="small text-muted">{{ summary.unassigned_count }} awaiting squad</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="metric-tile">
+        <div class="metric-label">Critical Severity</div>
+        <div class="metric-number text-danger">{{ summary.critical_active_count }}</div>
+        <div class="small text-muted">Priority escalation active</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="metric-tile">
+        <div class="metric-label">Verified / Pending</div>
+        <div class="metric-number">{{ summary.verified_count }}<span class="fs-6 text-muted fw-normal"> / {{ summary.pending_verification_count }}</span></div>
+        <div class="small text-muted">Approval workflow</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="metric-tile">
+        <div class="metric-label">Response Squads</div>
+        <div class="metric-number text-success">{{ summary.free_teams_count }}<span class="fs-6 text-muted fw-normal"> Free</span></div>
+        <div class="small text-muted">{{ summary.busy_teams_count }} currently deployed</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="metric-tile">
+        <div class="metric-label">Volunteers</div>
+        <div class="metric-number">{{ summary.available_volunteers_count }}<span class="fs-6 text-muted fw-normal"> Ready</span></div>
+        <div class="small text-muted">{{ summary.assigned_volunteers_count }} currently assigned</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Interactive Map & Emergency Updates Section -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="osny-panel h-100">
+      <div class="osny-panel-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <span class="eyebrow">Spatial Situation View</span>
+          <h2 class="h6 fw-bold mb-0">Reported Emergency Locations Across NYC</h2>
+        </div>
+        <span id="publicMapCount" class="font-mono small text-muted">Loading markers...</span>
+      </div>
+      <div class="osny-panel-body">
+        <div class="map-wrapper mb-3">
+          <div data-map-skeleton class="map-skeleton-overlay">
+            <div class="spinner-border spinner-border-sm text-dark mb-2" role="status"></div>
+            <span class="small text-muted">Loading OpenStreetMap layer...</span>
+          </div>
+          <div id="publicNycMap" class="osny-map-ops" data-api-endpoint="/api/public/map" data-public-map="true"></div>
+          <div data-map-tile-warning class="alert alert-warning small py-1 px-2 mt-2 mb-0 d-none">
+            Map tiles unreachable in offline mode; incident coordinates and details remain active below.
+          </div>
+        </div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+          <div class="d-flex flex-wrap gap-2">
+            <span class="osny-badge badge-critical"><i class="bi bi-fire"></i>Critical</span>
+            <span class="osny-badge badge-high"><i class="bi bi-exclamation-diamond-fill"></i>High</span>
+            <span class="osny-badge badge-medium"><i class="bi bi-building-exclamation"></i>Medium</span>
+            <span class="osny-badge badge-low"><i class="bi bi-heart-pulse-fill"></i>Low</span>
+            <span class="osny-badge status-resolved"><i class="bi bi-check-circle-fill"></i>Resolved</span>
+          </div>
+          {% if current_user %}
+            <a href="{{ url_for('analytics.live_map') }}" class="btn btn-sm btn-outline-dark">Full Map &amp; Filters</a>
+          {% endif %}
+        </div>
+        <div id="publicMapSelectedDetail" class="mt-3 p-3 border rounded bg-light small text-muted">
+          Select any incident marker on the map to inspect category, affected locality, severity, and squad assignment.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Emergency Updates & Recent Activity -->
+  <div class="col-lg-5">
+    <div class="osny-panel h-100">
+      <div class="osny-panel-header d-flex justify-content-between align-items-center">
+        <div>
+          <span class="eyebrow">Operations Log</span>
+          <h2 class="h6 fw-bold mb-0">Verified Incidents &amp; Recent Updates</h2>
+        </div>
+        <span class="badge-demo">Labeled Source</span>
+      </div>
+      <div class="osny-panel-body">
+        <div class="d-flex flex-column gap-2 mb-3">
+          {% for inc in recent_incidents %}
+            <div class="incident-row-card severity-border-{{ 'Resolved' if inc.status == 'Resolved' else inc.severity }} p-2 px-3">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
+                    <span class="font-mono small fw-semibold">{{ inc.tracking_code }}</span>
+                    <span class="{{ 'badge-demo' if inc.is_demo else 'badge-live' }}">{{ 'Demo Data' if inc.is_demo else 'Live Report' }}</span>
+                    <span class="osny-badge {{ SEVERITY_META[inc.severity].badge_class }}">{{ inc.severity }}</span>
+                    <span class="osny-badge {{ STATUS_META[inc.status].badge_class }}">{{ inc.status }}</span>
+                  </div>
+                  <div class="fw-semibold small">
+                    {% if current_user %}
+                      <a href="{{ url_for('main.incident_detail', incident_id=inc.id) }}" class="text-decoration-none text-dark">{{ inc.title }}</a>
+                    {% else %}
+                      {{ inc.title }}
+                    {% endif %}
+                  </div>
+                  <div class="text-muted" style="font-size: 0.78rem;">
+                    {{ inc.locality }}, {{ inc.borough }} &bull; {{ inc.reported_at | fmt_dt }}
+                  </div>
                 </div>
               </div>
-              <div class="d-flex flex-column align-items-end gap-1">
-                <span class="badge {{ SEVERITY_META[inc.severity].badge_class }}">{{ inc.severity }}</span>
-                <span class="badge {{ STATUS_META[inc.status].badge_class }}">{{ inc.status }}</span>
-              </div>
             </div>
-          </div>
-        {% endfor %}
-      </div>
-    </div>
-  </div>
+          {% endfor %}
+        </div>
 
-  <!-- Fantastic Four & NYC Squad Readiness -->
-  <div class="col-lg-5">
-    <div class="osny-card p-3 p-md-4 h-100">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-shield-shaded text-primary me-1"></i>Fantastic Four &amp; NYC Squad Readiness</h2>
-      <div class="d-flex flex-column gap-2">
-        {% for team in teams %}
-          <div class="border rounded-3 p-2 px-3 d-flex justify-content-between align-items-center bg-light">
-            <div>
-              <div class="fw-bold small">{{ team.name }} <span class="text-muted">({{ team.code }})</span></div>
-              <div class="text-muted" style="font-size: 0.78rem;">{{ team.leader_name }} &bull; {{ team.base_locality }}</div>
-            </div>
-            <span class="badge rounded-pill {% if team.status == 'Free' %}team-badge-free{% else %}team-badge-busy{% endif %}">
-              {{ team.status }}
-            </span>
-          </div>
-        {% endfor %}
+        <div class="eyebrow mb-2">Recent Activity Timeline</div>
+        <ul class="list-group list-group-flush small border rounded">
+          {% for upd in recent_updates[:4] %}
+            <li class="list-group-item px-3 py-2">
+              <div class="d-flex justify-content-between">
+                <span class="font-mono fw-semibold">{{ upd.tracking_code }}</span>
+                <span class="text-muted" style="font-size: 0.74rem;">{{ upd.created_at | fmt_dt }}</span>
+              </div>
+              <div class="text-secondary">{{ upd.note }}</div>
+            </li>
+          {% endfor %}
+        </ul>
       </div>
     </div>
   </div>
 </div>
+
+<!-- 4. Emergency Categories Covered -->
+<section class="osny-panel mb-4">
+  <div class="osny-panel-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <span class="eyebrow">Incident Classification</span>
+      <h2 class="h6 fw-bold mb-0">Emergency Categories &amp; Response Coverage</h2>
+    </div>
+    <span class="small text-muted">Documentary field photography mapped to platform intake categories</span>
+  </div>
+  <div class="osny-panel-body">
+    <div class="row g-3">
+      {% for cat_name, media in CATEGORY_MEDIA.items() %}
+        <div class="col-6 col-md-4 col-xl-3">
+          <div class="border rounded h-100 overflow-hidden bg-white d-flex flex-column">
+            <img
+              src="{{ url_for('static', filename=media.image) }}"
+              data-fallback-src="{{ url_for('static', filename=media.fallback) }}"
+              alt="{{ media.alt }}"
+              loading="lazy"
+              class="osny-card-media"
+            />
+            <div class="p-2 px-3 flex-grow-1 d-flex flex-column justify-content-between">
+              <div>
+                <div class="fw-bold small text-dark"><i class="bi {{ media.icon }} me-1 text-danger"></i>{{ cat_name }}</div>
+                <div class="text-muted" style="font-size:0.76rem;">{{ media.caption }}</div>
+              </div>
+              <div class="mt-2 font-mono" style="font-size:0.74rem;">
+                Reported: <strong>{{ summary.by_type.get(cat_name, 0) }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- 5. How the Platform Works -->
+<section class="osny-panel mb-4">
+  <div class="osny-panel-header">
+    <span class="eyebrow">Operational Workflow</span>
+    <h2 class="h6 fw-bold mb-0">How Operation: Save New York Coordinates Emergencies</h2>
+  </div>
+  <div class="osny-panel-body">
+    <div class="row g-3">
+      <div class="col-md-6 col-lg-3">
+        <div class="border rounded overflow-hidden h-100 bg-light d-flex flex-column">
+          <img src="{{ url_for('static', filename='img/photos/workflow-reporting.jpg') }}" data-fallback-src="{{ url_for('static', filename='img/fallbacks/fallback-hero.svg') }}" alt="Emergency dispatcher receiving and logging incident report details" loading="lazy" class="osny-card-media" />
+          <div class="p-3">
+            <div class="font-mono fw-bold text-danger mb-1 small">01 / REPORT &amp; OPT-IN</div>
+            <h3 class="h6 fw-bold">Submit Verified Incident</h3>
+            <p class="small text-muted mb-0">Reporters log type, severity, exact coordinates, and people affected — with an optional choice to register as a local volunteer.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="border rounded overflow-hidden h-100 bg-light d-flex flex-column">
+          <img src="{{ url_for('static', filename='img/photos/workflow-alerts.jpg') }}" data-fallback-src="{{ url_for('static', filename='img/fallbacks/fallback-hero.svg') }}" alt="Mobile device displaying an urgent locality emergency alert notification" loading="lazy" class="osny-card-media" />
+          <div class="p-3">
+            <div class="font-mono fw-bold text-primary mb-1 small">02 / LOCALITY ALERTS</div>
+            <h3 class="h6 fw-bold">Multi-Channel Broadcast</h3>
+            <p class="small text-muted mb-0">Registered residents in the matched locality receive immediate website notifications plus background-queued SMS &amp; email alerts respecting consent rules.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="border rounded overflow-hidden h-100 bg-light d-flex flex-column">
+          <img src="{{ url_for('static', filename='img/photos/workflow-coordination.jpg') }}" data-fallback-src="{{ url_for('static', filename='img/fallbacks/fallback-hero.svg') }}" alt="Emergency operations coordinators triaging active reports and assigning response units" loading="lazy" class="osny-card-media" />
+          <div class="p-3">
+            <div class="font-mono fw-bold text-dark mb-1 small">03 / TRIAGE &amp; DISPATCH</div>
+            <h3 class="h6 fw-bold">Priority &amp; Squad Dispatch</h3>
+            <p class="small text-muted mb-0">Coordinators rank active reports by Smart Priority Score, dispatch Free response squads, and oversee field status updates through resolution.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="border rounded overflow-hidden h-100 bg-light d-flex flex-column">
+          <img src="{{ url_for('static', filename='img/photos/volunteer-teamwork.jpg') }}" data-fallback-src="{{ url_for('static', filename='img/fallbacks/fallback-volunteer.svg') }}" alt="Community volunteers coordinating with field personnel to assist affected residents" loading="lazy" class="osny-card-media" />
+          <div class="p-3">
+            <div class="font-mono fw-bold text-success mb-1 small">04 / COMMUNITY RELIEF</div>
+            <h3 class="h6 fw-bold">Verified Volunteer Support</h3>
+            <p class="small text-muted mb-0">Approved volunteers assist safely outside hazard zones with supply distribution, evacuation guidance, and resident coordination.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Community Volunteer Participation -->
+<section class="osny-panel mb-4">
+  <div class="osny-panel-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <span class="eyebrow">Community Relief Network</span>
+      <h2 class="h6 fw-bold mb-0">Volunteers Supporting Affected Localities</h2>
+    </div>
+    <a href="{{ url_for('volunteer.dashboard') if (current_user and current_user.role in ('reporter', 'citizen', 'volunteer')) else url_for('auth.register') }}" class="btn btn-sm btn-navy">
+      <i class="bi bi-person-heart me-1"></i>Apply to Volunteer
+    </a>
+  </div>
+  <div class="osny-panel-body">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="border rounded overflow-hidden h-100 bg-white">
+          <img src="{{ url_for('static', filename='img/photos/volunteer-supplies.jpg') }}" data-fallback-src="{{ url_for('static', filename='img/fallbacks/fallback-volunteer.svg') }}" alt="Volunteers loading food and bottled water supplies for disaster-affected residents" loading="lazy" class="osny-card-media" />
+          <div class="p-3">
+            <h3 class="h6 fw-bold mb-1">Food &amp; Essential Supply Distribution</h3>
+            <p class="small text-muted mb-0">Coordinated distribution of drinking water, packaged meals, and emergency kits at verified staging centers.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="border rounded overflow-hidden h-100 bg-white">
+          <img src="{{ url_for('static', filename='img/photos/volunteer-medical.jpg') }}" data-fallback-src="{{ url_for('static', filename='img/fallbacks/fallback-volunteer.svg') }}" alt="Medical emergency crew and responders coordinating patient care and transport" loading="lazy" class="osny-card-media" />
+          <div class="p-3">
+            <h3 class="h6 fw-bold mb-1">Medical Triage &amp; First-Aid Support</h3>
+            <p class="small text-muted mb-0">Certified medical and CPR volunteers supporting staging perimeters alongside emergency paramedics.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="border rounded overflow-hidden h-100 bg-white">
+          <img src="{{ url_for('static', filename='img/photos/volunteer-teamwork.jpg') }}" data-fallback-src="{{ url_for('static', filename='img/fallbacks/fallback-volunteer.svg') }}" alt="Trained volunteers communicating with neighborhood residents during recovery operations" loading="lazy" class="osny-card-media" />
+          <div class="p-3">
+            <h3 class="h6 fw-bold mb-1">Neighborhood Outreach &amp; Teamwork</h3>
+            <p class="small text-muted mb-0">Every volunteer is verified by coordinators before task assignment, ensuring safety and clear communication.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Contact & Emergency Information -->
+<section class="osny-panel">
+  <div class="osny-panel-header">
+    <span class="eyebrow">Safety &amp; Operations Contact</span>
+    <h2 class="h6 fw-bold mb-0">Emergency Contacts &amp; Platform Transparency</h2>
+  </div>
+  <div class="osny-panel-body">
+    <div class="row g-3 align-items-center">
+      <div class="col-md-4">
+        <div class="border-start border-4 border-danger ps-3">
+          <div class="fw-bold small text-danger text-uppercase">Immediate Life-Safety Emergency</div>
+          <div class="h5 fw-bold mb-0">Call 911</div>
+          <div class="small text-muted">Always contact municipal emergency dispatch first for active fire, medical, or structural danger.</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="border-start border-4 border-dark ps-3">
+          <div class="fw-bold small text-uppercase">NYC Non-Emergency Services</div>
+          <div class="h5 fw-bold mb-0">Call 311</div>
+          <div class="small text-muted">For municipal utility outages, street hazards, and non-life-threatening city requests.</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="border-start border-4 border-primary ps-3">
+          <div class="fw-bold small text-uppercase">OSNY Coordination Desk</div>
+          <div class="fw-bold font-mono small mb-1">operations@osny-coord.example</div>
+          <div class="small text-muted">24/7 digital triage demonstration platform maintained by Team CyberNova.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
 {% endblock %}

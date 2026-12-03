@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}{{ incident.tracking_code }} - Operation: Save New York{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <span class="eyebrow">Incident Dossier</span>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <h1 class="h4 fw-bold mb-0"><span class="font-mono">{{ incident.tracking_code }}</span> &mdash; {{ incident.title }}</h1>
+      <span class="{{ 'badge-demo' if incident.is_demo else 'badge-live' }}">{{ 'Demo Data' if incident.is_demo else 'Live Report' }}</span>
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <span class="osny-badge {{ SEVERITY_META[incident.severity].badge_class }}">{{ incident.severity }} Severity</span>
+    <span class="osny-badge {{ STATUS_META[incident.status].badge_class }}">{{ incident.status }}</span>
+    <span class="priority-score-box tier-{{ incident.priority_tier }}">Priority {{ incident.total_score }}</span>
+  </div>
+</div>
+
+<!-- Lifecycle Stepper -->
+{% set current_step = STATUS_META[incident.status].step %}
+<div class="osny-panel p-3 mb-4">
+  <div class="lifecycle-stepper">
+    {% for label, step_num in [('1. Reported', 1), ('2. Dispatched', 2), ('3. In Progress', 3), ('4. Resolved', 4)] %}
+      <div class="lifecycle-step {% if current_step > step_num or (incident.status == 'Resolved' and step_num == 4) %}completed{% elif current_step == step_num %}current{% endif %}">
+        {{ label }}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7 d-flex flex-column gap-4">
+    <!-- Incident Information -->
+    <div class="osny-panel">
+      <div class="osny-panel-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Operational Summary</h2>
+        <span class="small font-mono text-muted">Verification: {{ incident.verification_status }}</span>
+      </div>
+      <div class="osny-panel-body">
+        {% set cmedia = CATEGORY_MEDIA.get(incident.incident_type) %}
+        <div class="d-flex align-items-start gap-3 mb-3">
+          {% if cmedia %}
+            <img src="{{ url_for('static', filename=cmedia.image) }}" data-fallback-src="{{ url_for('static', filename=cmedia.fallback) }}" alt="{{ cmedia.alt }}" loading="lazy" class="osny-detail-thumb" />
+          {% endif %}
+          <p class="mb-0">{{ incident.description }}</p>
+        </div>
+        <div class="row g-3 small border-top pt-3">
+          <div class="col-sm-6"><strong>Category:</strong> {{ incident.incident_type }}</div>
+          <div class="col-sm-6"><strong>People Affected:</strong> {{ incident.people_affected }}</div>
+          <div class="col-sm-6"><strong>Affected Locality:</strong> {{ incident.locality }}, {{ incident.borough }}</div>
+          <div class="col-sm-6"><strong>Street Address:</strong> {{ incident.address }}</div>
+          <div class="col-sm-6"><strong>Reported At:</strong> <span class="font-mono">{{ incident.reported_at | fmt_dt }}</span></div>
+          <div class="col-sm-6"><strong>Assigned Squad:</strong> {{ incident.assigned_team_name or 'Awaiting Dispatch' }}</div>
+          <div class="col-sm-6"><strong>Assigned Volunteers:</strong> {{ assigned_volunteers_count }}</div>
+          <div class="col-sm-6">
+            <strong>Priority Breakdown:</strong>
+            <span class="font-mono">Sev {{ incident.severity_pts|int }} + Pop {{ incident.people_pts|int }} + Wait {{ incident.wait_pts }}</span>
+          </div>
+          {% if can_see_reporter_identity %}
+            <div class="col-sm-6"><strong>Reported By:</strong> {{ incident.reporter_name }}</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Safety Instructions -->
+    <div class="osny-panel">
+      <div class="osny-panel-header">
+        <h2 class="h6 fw-bold mb-0">Safety Guidance ({{ incident.incident_type }})</h2>
+      </div>
+      <div class="osny-panel-body">
+        <ul class="small mb-0">
+          {% for tip in safety_tips %}
+            <li class="mb-1">{{ tip }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <!-- Audit Timeline -->
+    <div class="osny-panel">
+      <div class="osny-panel-header">
+        <h2 class="h6 fw-bold mb-0">Status &amp; Dispatch Audit Log</h2>
+      </div>
+      <div class="osny-panel-body p-0">
+        <ul class="list-group list-group-flush small">
+          {% for upd in updates %}
+            <li class="list-group-item px-3 py-2">
+              <div class="d-flex justify-content-between">
+                <div>
+                  <span class="osny-badge {{ STATUS_META.get(upd.new_status, {}).get('badge_class', 'status-reported') }}">{{ upd.new_status }}</span>
+                  <strong class="ms-1">{{ upd.actor_name or 'System' }}</strong>
+                  {% if upd.actor_role %}<span class="text-muted">({{ upd.actor_role }})</span>{% endif %}
+                </div>
+                <span class="font-mono text-muted">{{ upd.created_at | fmt_dt }}</span>
+              </div>
+              <div class="text-secondary mt-1">{{ upd.note }}</div>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5 d-flex flex-column gap-4">
+    <!-- Location Map -->
+    <div class="osny-panel">
+      <div class="osny-panel-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Incident Location</h2>
+        <span class="font-mono small text-muted">{{ '%.4f'|format(incident.latitude) }}, {{ '%.4f'|format(incident.longitude) }}</span>
+      </div>
+      <div class="osny-panel-body">
+        <div class="map-wrapper">
+          <div data-map-skeleton class="map-skeleton-overlay">
+            <div class="spinner-border spinner-border-sm text-dark"></div>
+          </div>
+          <div
+            id="incidentDetailMap"
+            class="osny-map-mini"
+            data-lat="{{ incident.latitude }}"
+            data-lng="{{ incident.longitude }}"
+            data-severity="{{ incident.severity }}"
+            data-type="{{ incident.incident_type }}"
+            data-status="{{ incident.status }}"
+            data-title="{{ incident.title }}"
+          ></div>
+          <div data-map-tile-warning class="alert alert-warning small py-1 px-2 mt-2 mb-0 d-none">
+            Map tiles unavailable offline; coordinate marker plotted.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Coordinator Quick Dispatch & Verification Controls -->
+    {% if current_user.role in ('coordinator', 'admin') %}
+      <div class="osny-panel">
+        <div class="osny-panel-header">
+          <h2 class="h6 fw-bold mb-0">Coordinator Controls</h2>
+        </div>
+        <div class="osny-panel-body">
+          {% if incident.verification_status == 'Pending' %}
+            <form method="post" action="{{ url_for('coordinator.verify_incident', incident_id=incident.id) }}" class="d-flex gap-2 mb-3">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" name="decision" value="Approved" class="btn btn-sm btn-warning flex-grow-1 fw-semibold">Verify &amp; Trigger Alerts</button>
+              <button type="submit" name="decision" value="Rejected" class="btn btn-sm btn-outline-danger">Reject</button>
+            </form>
+          {% endif %}
+
+          {% if incident.status != 'Resolved' %}
+            <form method="post" action="{{ url_for('coordinator.assign_team', incident_id=incident.id) }}" data-submit-loading>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <div class="mb-2">
+                <label class="form-label">Assign Free Response Squad</label>
+                <select class="form-select form-select-sm" name="team_id" required>
+                  {% if free_teams %}
+                    <option value="">Choose free unit...</option>
+                    {% for t in free_teams %}
+                      <option value="{{ t.id }}">{{ t.name }} ({{ t.code }}) — {{ t.base_locality }}</option>
+                    {% endfor %}
+                  {% else %}
+                    <option value="">No free units available</option>
+                  {% endif %}
+                </select>
+              </div>
+              <div class="mb-2">
+                <input type="text" class="form-control form-control-sm" name="note" placeholder="Dispatch order note..." />
+              </div>
+              <button type="submit" class="btn btn-sm btn-navy w-100" {% if not free_teams %}disabled{% endif %}>Dispatch Unit</button>
+            </form>
+          {% else %}
+            <div class="alert alert-success small mb-0">Incident resolved at <span class="font-mono">{{ incident.resolved_at | fmt_dt }}</span>.</div>
+          {% endif %}
+        </div>
+      </div>
+    {% elif my_volunteer_app %}
+      <div class="osny-panel">
+        <div class="osny-panel-header">
+          <h2 class="h6 fw-bold mb-0">Your Linked Volunteer Application</h2>
+        </div>
+        <div class="osny-panel-body small">
+          <div><strong>Code:</strong> <span class="font-mono">{{ my_volunteer_app.application_code }}</span></div>
+          <div><strong>Status:</strong> <span class="osny-badge status-dispatched">{{ my_volunteer_app.status }}</span></div>
+          <a href="{{ url_for('volunteer.dashboard') }}" class="btn btn-sm btn-outline-dark mt-2">Open Volunteer Hub</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}

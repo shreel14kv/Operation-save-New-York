@@ -19,7 +19,7 @@ def _generate_application_code(db) -> str:
 def create_volunteer_application(
     *,
     user_id: int,
-    incident_id: int,
+    incident_id: int | None,
     full_name: str,
     mobile_number: str,
     borough: str,
@@ -30,16 +30,17 @@ def create_volunteer_application(
     assistance_type: str,
     preferred_role: str,
 ) -> dict[str, Any]:
-    """Create a volunteer application linked to an incident and user."""
+    """Create a volunteer application linked to an incident (or standalone locality support)."""
     db = get_db()
     now = utc_now_iso()
 
-    existing = db.execute(
-        "SELECT * FROM volunteer_applications WHERE user_id = ? AND incident_id = ?",
-        (user_id, incident_id),
-    ).fetchone()
-    if existing:
-        return dict(existing)
+    if incident_id is not None:
+        existing = db.execute(
+            "SELECT * FROM volunteer_applications WHERE user_id = ? AND incident_id = ?",
+            (user_id, incident_id),
+        ).fetchone()
+        if existing:
+            return dict(existing)
 
     app_code = _generate_application_code(db)
     cur = db.execute(
@@ -103,7 +104,6 @@ def review_volunteer_application(
         (new_status, reviewer_id, review_notes.strip(), now, now, application_id),
     )
 
-    # Notify the volunteer in-app about their application status update
     db.execute(
         """
         INSERT INTO notifications (
@@ -185,7 +185,6 @@ def assign_volunteer_task(
         (now, application_id),
     )
 
-    # Notify volunteer on the website about their assigned task
     db.execute(
         """
         INSERT INTO notifications (

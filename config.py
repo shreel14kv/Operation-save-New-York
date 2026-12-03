@@ -64,6 +64,25 @@ class Config:
     PRIORITY_WAIT_PER_MINUTE = 0.5
     PRIORITY_WAIT_CAP = 50.0
 
+    # ResQ AI Chatbot Integration (keys kept strictly server-side via environment variables)
+    RESQ_AI_PROVIDER = os.environ.get("RESQ_AI_PROVIDER", "auto").strip().lower()
+    GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+    GEMINI_API_BASE_URL = os.environ.get(
+        "GEMINI_API_BASE_URL", "https://generativelanguage.googleapis.com/v1beta"
+    ).strip().rstrip("/")
+    OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "").strip()
+    OPENAI_BASE_URL = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").strip().rstrip("/")
+    RESQ_AI_CUSTOM_URL = os.environ.get("RESQ_AI_CUSTOM_URL", "").strip()
+    RESQ_AI_CUSTOM_KEY = os.environ.get("RESQ_AI_CUSTOM_KEY", "").strip()
+    RESQ_AI_MODEL = os.environ.get("RESQ_AI_MODEL", "").strip()
+    RESQ_AI_TIMEOUT = int(os.environ.get("RESQ_AI_TIMEOUT", "20"))
+    RESQ_AI_RATE_LIMIT_PER_MIN = int(os.environ.get("RESQ_AI_RATE_LIMIT_PER_MIN", "20"))
+
+    # Configurable Regional Emergency Numbers
+    EMERGENCY_NUMBER_DEFAULT = os.environ.get("OSNY_EMERGENCY_NUMBER", "911").strip()
+    EMERGENCY_NUMBER_INDIA = os.environ.get("OSNY_EMERGENCY_NUMBER_INDIA", "112").strip()
+    RESQ_AI_DEFAULT_REGION = os.environ.get("RESQ_AI_REGION", "NYC").strip().upper()
+
 
 class TestConfig(Config):
     """Configuration used by automated tests."""

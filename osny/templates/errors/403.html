@@ -3,11 +3,11 @@
 {% block content %}
 <div class="row justify-content-center py-5">
   <div class="col-md-6">
-    <div class="osny-card p-4 text-center">
-      <i class="bi bi-shield-lock text-danger display-4"></i>
-      <h1 class="h3 fw-bold mt-3">Access Restricted (403)</h1>
-      <p class="text-muted">Your current role does not have permission to access this operational resource.</p>
-      <a href="{{ url_for('main.index') }}" class="btn btn-primary">Return to Command Portal</a>
+    <div class="osny-panel p-4 text-center">
+      <i class="bi bi-shield-lock text-danger display-5"></i>
+      <h1 class="h4 fw-bold mt-3">Access Restricted (403)</h1>
+      <p class="text-muted small">Your current account role does not authorize access to this operational endpoint.</p>
+      <a href="{{ url_for('main.index') }}" class="btn btn-navy btn-sm">Return to Overview</a>
     </div>
   </div>
 </div>

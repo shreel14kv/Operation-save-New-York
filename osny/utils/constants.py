@@ -45,7 +45,67 @@ INCIDENT_TYPES = [
     "Flood / Power Outage",
     "Medical / Mass Casualty",
     "Traffic / Transit Disruption",
+    "Earthquake / Severe Weather",
 ]
+
+CATEGORY_MEDIA = {
+    "Fire": {
+        "image": "img/photos/categories/cat-fire.jpg",
+        "fallback": "img/fallbacks/fallback-category.svg",
+        "icon": "bi-fire",
+        "alt": "Firefighters in protective gear responding along an urban New York City street",
+        "caption": "Urban Fire & Smoke Response",
+    },
+    "Explosion": {
+        "image": "img/photos/categories/cat-explosion.jpg",
+        "fallback": "img/fallbacks/fallback-category.svg",
+        "icon": "bi-exclamation-diamond-fill",
+        "alt": "Emergency fire apparatus suppressing heavy smoke and flames at a building incident",
+        "caption": "Blast & High-Intensity Hazard",
+    },
+    "Structural Collapse": {
+        "image": "img/photos/categories/cat-collapse.jpg",
+        "fallback": "img/fallbacks/fallback-category.svg",
+        "icon": "bi-building-exclamation",
+        "alt": "Urban search and rescue responders cutting concrete during structural collapse training",
+        "caption": "Building & Infrastructure Rescue",
+    },
+    "Gas Leak / Hazmat": {
+        "image": "img/photos/categories/cat-hazmat.jpg",
+        "fallback": "img/fallbacks/fallback-category.svg",
+        "icon": "bi-droplet-half",
+        "alt": "Hazardous materials response personnel securing protective decontamination suits",
+        "caption": "Hazmat & Utility Leak Containment",
+    },
+    "Flood / Power Outage": {
+        "image": "img/photos/categories/cat-flood.jpg",
+        "fallback": "img/fallbacks/fallback-category.svg",
+        "icon": "bi-lightning-charge-fill",
+        "alt": "Emergency responders navigating a flooded urban street in a rescue airboat",
+        "caption": "Flooding & Power Disruption",
+    },
+    "Medical / Mass Casualty": {
+        "image": "img/photos/categories/cat-medical.jpg",
+        "fallback": "img/fallbacks/fallback-category.svg",
+        "icon": "bi-heart-pulse-fill",
+        "alt": "EMS paramedics and emergency crews assisting a patient beside an ambulance",
+        "caption": "Emergency Medical & Triage",
+    },
+    "Traffic / Transit Disruption": {
+        "image": "img/photos/categories/cat-traffic.jpg",
+        "fallback": "img/fallbacks/fallback-category.svg",
+        "icon": "bi-cone-striped",
+        "alt": "Rescue responders extracting an occupant safely during a vehicle crash response",
+        "caption": "Road Accident & Transit Safety",
+    },
+    "Earthquake / Severe Weather": {
+        "image": "img/photos/categories/cat-earthquake.jpg",
+        "fallback": "img/fallbacks/fallback-category.svg",
+        "icon": "bi-tsunami",
+        "alt": "Rescue crane and emergency crews stabilizing a tilted building after an earthquake",
+        "caption": "Earthquake & Natural Disasters",
+    },
+}
 
 SEVERITIES = ["Critical", "High", "Medium", "Low"]
 
@@ -132,7 +192,7 @@ SAFETY_INSTRUCTIONS_BY_TYPE = {
     ],
     "Explosion": [
         "Move away from windows, glass storefronts, and unstable structures immediately.",
-        "Avoid the blast perimeter to keep access open for Fantastic Four & FDNY units.",
+        "Avoid the blast perimeter to keep access open for Fantastic Four & emergency response units.",
         "Watch for secondary hazards, fallen power lines, and gas odors; report injuries via OSNY.",
     ],
     "Structural Collapse": [
@@ -156,8 +216,13 @@ SAFETY_INSTRUCTIONS_BY_TYPE = {
         "Follow responder staging instructions at the nearest triage perimeter.",
     ],
     "Traffic / Transit Disruption": [
-        "Avoid the affected corridor and follow NYPD / MTA rerouting directives.",
+        "Avoid the affected corridor and follow official traffic rerouting directives.",
         "Use alternate transit lines and allow emergency responders clear right-of-way.",
+    ],
+    "Earthquake / Severe Weather": [
+        "During shaking: Drop, Cover under sturdy furniture, and Hold On away from glass and exterior walls.",
+        "After shaking stops, evacuate damaged structures carefully and avoid downed utility lines.",
+        "Monitor verified local emergency advisories before returning indoors.",
     ],
 }
 

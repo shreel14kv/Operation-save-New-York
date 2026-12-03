@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#0B1726"/>
+  <rect x="24" y="24" width="752" height="452" rx="6" stroke="#1E3A5F" stroke-width="2"/>
+  <path d="M24 250H776M400 24V476" stroke="#122338" stroke-width="1.5"/>
+  <circle cx="400" cy="250" r="92" stroke="#1D4ED8" stroke-width="2"/>
+  <circle cx="400" cy="250" r="14" fill="#B91C1C"/>
+  <text x="400" y="392" text-anchor="middle" fill="#94A3B8" font-family="sans-serif" font-size="18" font-weight="600">OPERATION: SAVE NEW YORK — OPERATIONS OVERVIEW</text>
+</svg>

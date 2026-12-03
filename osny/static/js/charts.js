@@ -6,6 +6,8 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!dataEl || typeof Chart === "undefined") return;
 
   const payload = JSON.parse(dataEl.textContent || "{}");
+  Chart.defaults.font.family = "'IBM Plex Sans', sans-serif";
+  Chart.defaults.color = "#475569";
 
   const trendCtx = document.getElementById("trendChart");
   if (trendCtx && payload.trends) {
@@ -17,11 +19,11 @@ document.addEventListener("DOMContentLoaded", () => {
           {
             label: "Reported Incidents",
             data: payload.trends.counts,
-            borderColor: "#2563eb",
-            backgroundColor: "rgba(37, 99, 235, 0.14)",
+            borderColor: "#0B1726",
+            backgroundColor: "rgba(11, 23, 38, 0.08)",
             fill: true,
-            tension: 0.35,
-            borderWidth: 2.5,
+            tension: 0.25,
+            borderWidth: 2,
           },
         ],
       },
@@ -44,14 +46,16 @@ document.addEventListener("DOMContentLoaded", () => {
           {
             data: payload.by_type.counts,
             backgroundColor: [
-              "#dc2626",
-              "#ea580c",
-              "#ca8a04",
-              "#0284c7",
-              "#7c3aed",
-              "#16a34a",
+              "#B91C1C",
+              "#B45309",
+              "#0F4C81",
+              "#15803D",
               "#475569",
+              "#1E293B",
+              "#94A3B8",
+              "#0D9488",
             ],
+            borderWidth: 1,
           },
         ],
       },
@@ -73,8 +77,8 @@ document.addEventListener("DOMContentLoaded", () => {
           {
             label: "Incidents",
             data: payload.by_borough.counts,
-            backgroundColor: "#0ea5e9",
-            borderRadius: 6,
+            backgroundColor: "#0F4C81",
+            borderRadius: 3,
           },
         ],
       },
@@ -97,14 +101,14 @@ document.addEventListener("DOMContentLoaded", () => {
           {
             label: "Avg Dispatch Time (min)",
             data: payload.response_times.avg_dispatch_minutes,
-            backgroundColor: "#2563eb",
-            borderRadius: 6,
+            backgroundColor: "#1D4ED8",
+            borderRadius: 3,
           },
           {
             label: "Avg Resolution Time (min)",
             data: payload.response_times.avg_resolve_minutes,
-            backgroundColor: "#16a34a",
-            borderRadius: 6,
+            backgroundColor: "#15803D",
+            borderRadius: 3,
           },
         ],
       },
@@ -126,8 +130,8 @@ document.addEventListener("DOMContentLoaded", () => {
           {
             label: "Lifecycle Count",
             data: payload.by_status.counts,
-            backgroundColor: ["#64748b", "#2563eb", "#f59e0b", "#16a34a"],
-            borderRadius: 6,
+            backgroundColor: ["#475569", "#1D4ED8", "#B45309", "#15803D"],
+            borderRadius: 3,
           },
         ],
       },

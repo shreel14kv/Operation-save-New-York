@@ -93,9 +93,12 @@ def validate_csrf() -> None:
 def role_home_endpoint(role: str) -> str:
     """Return default landing route name for a user role."""
     mapping = {
+        "citizen": "citizen.dashboard",
         "reporter": "reporter.dashboard",
+        "volunteer": "volunteer.dashboard",
         "coordinator": "coordinator.board",
         "responder": "responder.dashboard",
+        "admin": "admin.dashboard",
     }
     return mapping.get(role, "main.index")
 

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Responder Field Console - Operation: Save New York{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <span class="eyebrow">Field Unit Portal</span>
+    <h1 class="h3 fw-bold mb-1">Responder Field Console</h1>
+    <p class="text-muted small mb-0">Scoped strictly to emergencies assigned to your squad. Update status directly from the field.</p>
+  </div>
+  {% if team %}
+    <div class="osny-panel px-3 py-2 d-flex align-items-center gap-3">
+      <div>
+        <div class="fw-bold small">{{ team.name }} (<span class="font-mono">{{ team.code }}</span>)</div>
+        <div class="text-muted" style="font-size: 0.76rem;">Sector: {{ team.base_locality }} &bull; {{ team.contact_channel }}</div>
+      </div>
+      <span class="osny-badge {% if team.status == 'Free' %}team-badge-free{% else %}team-badge-busy{% endif %}">
+        {{ team.status }}
+      </span>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Active Assigned Emergencies -->
+<div class="osny-panel mb-4">
+  <div class="osny-panel-header d-flex justify-content-between align-items-center">
+    <h2 class="h6 fw-bold mb-0">Active Squad Assignments ({{ active_incidents | length }})</h2>
+    <a href="{{ url_for('analytics.live_map') }}" class="btn btn-sm btn-outline-dark">Operations Map</a>
+  </div>
+  <div class="osny-panel-body">
+    {% if active_incidents %}
+      <div class="d-flex flex-column gap-3">
+        {% for inc in active_incidents %}
+          <div class="incident-row-card severity-border-{{ inc.severity }} p-3">
+            <div class="row g-3 align-items-center">
+              <div class="col-lg-7">
+                {% set cmedia = CATEGORY_MEDIA.get(inc.incident_type) %}
+                <div class="d-flex align-items-start gap-3">
+                  {% if cmedia %}
+                    <img src="{{ url_for('static', filename=cmedia.image) }}" data-fallback-src="{{ url_for('static', filename=cmedia.fallback) }}" alt="{{ cmedia.alt }}" loading="lazy" class="osny-cat-thumb mt-1 d-none d-sm-block" />
+                  {% endif %}
+                  <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                      <span class="font-mono fw-bold small">{{ inc.tracking_code }}</span>
+                      <span class="{{ 'badge-demo' if inc.is_demo else 'badge-live' }}">{{ 'Demo' if inc.is_demo else 'Live' }}</span>
+                      <span class="osny-badge {{ SEVERITY_META[inc.severity].badge_class }}">{{ inc.severity }}</span>
+                      <span class="osny-badge {{ STATUS_META[inc.status].badge_class }}">{{ inc.status }}</span>
+                      <span class="priority-score-box tier-{{ inc.priority_tier }}">Priority {{ inc.total_score }}</span>
+                    </div>
+                    <h3 class="h6 fw-bold mb-1">
+                      <a href="{{ url_for('main.incident_detail', incident_id=inc.id) }}" class="text-dark text-decoration-none">{{ inc.title }}</a>
+                    </h3>
+                    <p class="small text-secondary mb-2">{{ inc.description }}</p>
+                    <div class="small text-muted d-flex flex-wrap gap-3">
+                      <span><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ inc.address }} ({{ inc.locality }}, {{ inc.borough }})</span>
+                      <span><i class="bi bi-people me-1"></i>{{ inc.people_affected }} affected</span>
+                      <span><i class="bi bi-clock me-1"></i>Dispatched {{ inc.dispatched_at | fmt_dt }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-lg-5">
+                <form method="post" action="{{ url_for('responder.update_status', incident_id=inc.id) }}" class="border rounded p-3 bg-light" data-submit-loading>
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <div class="mb-2">
+                    <label class="form-label">Field Status Report</label>
+                    <input type="text" class="form-control form-control-sm" name="note" placeholder="On scene update, containment status, or resolution notes..." />
+                  </div>
+                  <div class="d-flex flex-wrap gap-2">
+                    {% if inc.status == 'Dispatched' %}
+                      <button type="submit" name="new_status" value="In Progress" class="btn btn-sm btn-warning fw-semibold flex-grow-1">
+                        <i class="bi bi-play-fill me-1"></i>Mark In Progress
+                      </button>
+                    {% endif %}
+                    <button type="submit" name="new_status" value="Resolved" class="btn btn-sm btn-success fw-semibold flex-grow-1">
+                      <i class="bi bi-check2-circle me-1"></i>Mark Resolved
+                    </button>
+                    <a href="{{ url_for('main.incident_detail', incident_id=inc.id) }}" class="btn btn-sm btn-outline-dark">Details</a>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="text-center py-4 text-muted small">
+        <i class="bi bi-check-circle fs-3 d-block mb-2 text-success"></i>
+        No active incidents currently assigned to your squad. Your unit is standing by as <strong>Free</strong>.
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Resolved History for This Team -->
+<div class="osny-panel">
+  <div class="osny-panel-header">
+    <h2 class="h6 fw-bold mb-0">Squad Resolution History ({{ resolved_incidents | length }})</h2>
+  </div>
+  {% if resolved_incidents %}
+    <div class="table-responsive">
+      <table class="table table-hover osny-table small mb-0">
+        <thead>
+          <tr>
+            <th>Tracking ID</th>
+            <th>Incident</th>
+            <th>Locality</th>
+            <th>Severity</th>
+            <th>Resolved At</th>
+            <th class="text-end">Timeline</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inc in resolved_incidents %}
+            <tr>
+              <td class="font-mono fw-semibold">{{ inc.tracking_code }}</td>
+              <td>{{ inc.title }}</td>
+              <td>{{ inc.locality }}</td>
+              <td><span class="osny-badge {{ SEVERITY_META[inc.severity].badge_class }}">{{ inc.severity }}</span></td>
+              <td class="font-mono">{{ inc.resolved_at | fmt_dt }}</td>
+              <td class="text-end"><a href="{{ url_for('main.incident_detail', incident_id=inc.id) }}" class="btn btn-sm btn-outline-dark">View</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="osny-panel-body text-muted small">No resolved incidents recorded for this squad yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

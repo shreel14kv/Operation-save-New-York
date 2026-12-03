@@ -98,7 +98,7 @@ def register():
             errors.append("Please select a valid NYC borough.")
         if not locality:
             errors.append("Please specify your NYC locality / neighborhood.")
-        if role not in ("reporter", "responder", "coordinator"):
+        if role not in ("citizen", "reporter", "volunteer", "responder", "coordinator"):
             errors.append("Invalid role selected.")
         if len(password) < 6:
             errors.append("Password must be at least 6 characters.")

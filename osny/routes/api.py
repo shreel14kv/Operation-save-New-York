@@ -12,17 +12,20 @@ from osny.utils.auth_guards import login_required, role_required
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
 
-@api_bp.route("/incidents/map")
-@login_required
-def map_incidents():
-    """Return incident markers and response team bases for Leaflet map rendering."""
+def _build_map_payload(include_volunteer_counts: bool = False) -> dict[str, object]:
     db = get_db()
     status_filter = (request.args.get("status") or "").strip()
     severity_filter = (request.args.get("severity") or "").strip()
     type_filter = (request.args.get("incident_type") or "").strip()
 
     sql = """
-        SELECT i.*, t.name AS assigned_team_name, t.code AS assigned_team_code
+        SELECT i.*,
+               t.name AS assigned_team_name,
+               t.code AS assigned_team_code,
+               (SELECT COUNT(*)
+                FROM volunteer_assignments vas
+                WHERE vas.incident_id = i.id
+                  AND vas.status IN ('Assigned', 'In Progress')) AS volunteer_count
         FROM incidents i
         LEFT JOIN teams t ON i.assigned_team_id = t.id
         WHERE i.verification_status = 'Approved'
@@ -41,8 +44,9 @@ def map_incidents():
     rows = db.execute(sql, params).fetchall()
     ranked = enrich_and_rank_incidents(rows)
 
-    incidents_payload = [
-        {
+    incidents_payload = []
+    for item in ranked:
+        payload = {
             "id": item["id"],
             "tracking_code": item["tracking_code"],
             "title": item["title"],
@@ -60,9 +64,11 @@ def map_incidents():
             "assigned_team_name": item.get("assigned_team_name"),
             "assigned_team_code": item.get("assigned_team_code"),
             "reported_at": item["reported_at"],
+            "is_demo": bool(item.get("is_demo", 0)),
         }
-        for item in ranked
-    ]
+        if include_volunteer_counts:
+            payload["volunteer_count"] = int(item.get("volunteer_count") or 0)
+        incidents_payload.append(payload)
 
     teams_payload = [
         dict(r)
@@ -70,12 +76,24 @@ def map_incidents():
             "SELECT id, name, code, specialty, base_borough, base_locality, base_lat, base_lng, status, leader_name FROM teams"
         ).fetchall()
     ]
+    return {"incidents": incidents_payload, "teams": teams_payload}
 
-    return jsonify({"incidents": incidents_payload, "teams": teams_payload})
+
+@api_bp.route("/public/map")
+def public_map_incidents():
+    """Public read-only verified incident locations (no PII) for landing page map."""
+    return jsonify(_build_map_payload(include_volunteer_counts=False))
+
+
+@api_bp.route("/incidents/map")
+@login_required
+def map_incidents():
+    """Authenticated incident markers, volunteer counts, and response bases for Leaflet map."""
+    return jsonify(_build_map_payload(include_volunteer_counts=True))
 
 
 @api_bp.route("/analytics")
-@role_required("coordinator")
+@role_required("coordinator", "admin")
 def analytics_data():
     """Return aggregated analytics data for Chart.js."""
     return jsonify(get_chart_analytics())
